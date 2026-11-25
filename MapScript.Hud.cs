@@ -78,8 +78,7 @@ public partial class MapScript
         for (int slot = 0; slot < 4; slot++)
         {
             build += (char)('Q' + slot);
-            build += (state.AbilityChoice[slot] + 1).ToString();
-            build += $"/{state.AbilityLevel[slot]} ";
+            build += state.AbilityChoice[slot] < 0 ? "- " : $"{state.AbilityChoice[slot] + 1}/{state.AbilityLevel[slot]} ";
         }
 
         if (state.PassiveChoice >= 0)

@@ -94,7 +94,7 @@ public partial class MapScript
     {
         for (int slot = 0; slot < SlotAbilityIds.Length; slot++)
         {
-            if (state.AbilityChoice[slot] >= SlotAbilityIds[slot].Length) continue;
+            if (state.AbilityChoice[slot] < 0 || state.AbilityChoice[slot] >= SlotAbilityIds[slot].Length) continue;
             if (string.Equals(SlotAbilityIds[slot][state.AbilityChoice[slot]], spellId, StringComparison.OrdinalIgnoreCase))
                 return slot;
         }
@@ -176,7 +176,7 @@ public partial class MapScript
     private void DealAbilityDamage(WarlockPlayerState state, UnitId target, float damage)
     {
         if (!target.IsValid || target.IsDead) return;
-        _api.DealDamage(state.Hero, target, damage * AbilityPower(state));
+        _api.DealTypedDamage(state.Hero, target, damage * AbilityPower(state), "fire");
     }
 
     private float KnockbackResist(WarlockPlayerState state)

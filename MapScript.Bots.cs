@@ -6,6 +6,8 @@ using Realm.MapAPI;
 
 public partial class MapScript
 {
+    private static readonly int[] BotPurchaseOrder = { SlotW, SlotE, SlotQ, SlotR };
+
     private float _botCombatClock;
 
     private void TickBots(float delta)
@@ -29,20 +31,16 @@ public partial class MapScript
 
     private void BotSpend(WarlockPlayerState state)
     {
-        if (state.AbilitySpent[SlotW] == 0 && state.Gold >= AbilityCosts[SlotW])
+        foreach (int slot in BotPurchaseOrder)
         {
-            TryBuyAbility(state, SlotW, _api.RandomInt(0, 4));
-            return;
-        }
-
-        if (state.AbilitySpent[SlotE] == 0 && state.Gold >= AbilityCosts[SlotE])
-        {
-            TryBuyAbility(state, SlotE, _api.RandomInt(0, 4));
+            if (state.AbilityChoice[slot] >= 0 || state.Gold < AbilityCosts[slot]) continue;
+            TryBuyAbility(state, slot, _api.RandomInt(0, 4));
             return;
         }
 
         for (int slot = 0; slot < 4; slot++)
         {
+            if (state.AbilityChoice[slot] < 0) continue;
             if (state.AbilityLevel[slot] >= 3) continue;
             int cost = UpgradeCost(state.AbilityLevel[slot]);
             if (!Spend(state, cost)) continue;
@@ -88,7 +86,22 @@ public partial class MapScript
                 continue;
             }
 
-            int slot = _api.RandomInt(0, 3);
+            int first = _api.RandomInt(0, 3);
+            int slot = -1;
+            for (int offset = 0; offset < 4; offset++)
+            {
+                int candidate = (first + offset) % 4;
+                if (state.AbilityChoice[candidate] < 0) continue;
+                slot = candidate;
+                break;
+            }
+
+            if (slot < 0)
+            {
+                _api.IssueAttackMoveOrder(state.Hero, enemy.Position);
+                continue;
+            }
+
             string abilityId = SlotAbilityIds[slot][state.AbilityChoice[slot]];
             float manaCost = ManaCostFor(slot, state.AbilityLevel[slot]);
 

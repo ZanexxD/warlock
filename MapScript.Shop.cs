@@ -226,12 +226,6 @@ public partial class MapScript
             return;
         }
 
-        if (state.AbilityChoice[slot] == option)
-        {
-            UpgradeAbility(state, slot);
-            return;
-        }
-
         TryBuyAbility(state, slot, option);
     }
 
@@ -239,7 +233,7 @@ public partial class MapScript
     {
         if (slot < 0 || slot > SlotR || option < 0 || option >= 5) return false;
 
-        if (state.AbilityChoice[slot] == option)
+        if (state.AbilitySpent[slot] > 0 && state.AbilityChoice[slot] == option)
         {
             UpgradeAbility(state, slot);
             return true;
@@ -289,6 +283,12 @@ public partial class MapScript
 
     private void UpgradeAbility(WarlockPlayerState state, int slot)
     {
+        if (state.AbilityChoice[slot] < 0)
+        {
+            _api.SendMessageToPlayer(state.Slot, $"Nothing in slot {SlotKey(slot)} to upgrade. Buy one first.");
+            return;
+        }
+
         int level = state.AbilityLevel[slot];
         if (level >= 3)
         {
@@ -442,7 +442,7 @@ public partial class MapScript
         int refundGold = state.AbilitySpent[slot] / 2;
         state.Gold += refundGold;
         state.AbilitySpent[slot] = 0;
-        state.AbilityChoice[slot] = 0;
+        state.AbilityChoice[slot] = -1;
         state.AbilityLevel[slot] = 1;
         ApplyAbilityLoadout(state);
         _api.SendMessageToPlayer(state.Slot, $"Sold slot {SlotKey(slot)} for {refundGold} gold.");

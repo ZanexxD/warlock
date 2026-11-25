@@ -46,7 +46,7 @@ public sealed class WarlockPlayerState
     public float DamageDealt;
     public int Kills;
     public Vector3 LastSafe;
-    public readonly int[] AbilityChoice = new int[4];
+    public readonly int[] AbilityChoice = { -1, -1, -1, -1 };
     public readonly int[] AbilityLevel = { 1, 1, 1, 1 };
     public readonly int[] AbilitySpent = new int[4];
     public int PassiveChoice = -1;
@@ -102,6 +102,7 @@ public partial class MapScript : IWasmModule
     private const float HeatDecayPerSecond = 6f;
     private const int MaxWallsPerPlayer = 3;
     private const int MaxWallsGlobal = 12;
+    private const float ForgeCameraRadius = 24f;
     private const string ScoresBoardId = "warlock_scores";
 
     private static readonly Vector3 White = Vector3.One;
@@ -219,13 +220,18 @@ public partial class MapScript : IWasmModule
 
     private void SpawnHero(WarlockPlayerState state)
     {
-        UnitId hero = _api.GetPlayer(state.Slot).SpawnUnit(UnitIds.ArcaneScholar, state.Forge, false, true);
-        if (!hero.IsValid)
+        if (!SpawnHeroAt(state, state.Forge).IsValid)
             Fail($"Warlock: could not spawn the hero for slot {state.Slot} at its forge.");
+    }
+
+    private UnitId SpawnHeroAt(WarlockPlayerState state, Vector3 position)
+    {
+        UnitId hero = _api.GetPlayer(state.Slot).SpawnUnit(UnitIds.ArcaneScholar, position, false, true);
+        if (!hero.IsValid) return UnitId.Invalid;
 
         state.Hero = hero;
         state.AppliedMaxHealth = 0f;
-        state.LastSafe = state.Forge;
+        state.LastSafe = position;
         _heroSlots[hero.UniqueId] = state.Slot;
 
         _api.SetUnitName(hero, $"{_api.GetPlayerName(state.Slot)} the Warlock");
@@ -236,6 +242,7 @@ public partial class MapScript : IWasmModule
         ApplyAbilityLoadout(state);
         ApplyHeroStats(state.Slot, true);
         _api.SetUnitMana(hero, hero.MaxMana);
+        return hero;
     }
 
     private void RespawnHero(WarlockPlayerState state)
@@ -289,7 +296,12 @@ public partial class MapScript : IWasmModule
             ApplyHeroStats(state.Slot, true);
             ApplyAbilityLoadout(state);
 
-            _api.SetPlayerCameraBounds(state.Slot, _arenaCoordinate);
+            _api.SetPlayerCameraBounds(
+                state.Slot,
+                state.Forge.X - ForgeCameraRadius,
+                state.Forge.Z - ForgeCameraRadius,
+                state.Forge.X + ForgeCameraRadius,
+                state.Forge.Z + ForgeCameraRadius);
             _api.PanPlayerCameraTo(state.Slot, state.Forge, 0f);
             _api.SetPlayerHudElementVisible(state.Slot, HudElement.Leaderboard, true);
             _api.SendMessageToPlayer(state.Slot, $"Forge {round}/{RoundsToPlay}: -buy q1..q5, w1..w5, e1..e5, r1..r5, p1..p5, -up q, -item 1..8, -sell q, -ready.");
@@ -326,6 +338,7 @@ public partial class MapScript : IWasmModule
             _api.SetUnitInvulnerable(state.Hero, false);
             _api.SetUnitCommandsFrozen(state.Hero, false);
             _api.SetUnitFacing(state.Hero, _arenaCenter);
+            _api.SetPlayerCameraBounds(state.Slot, _arenaCoordinate);
             _api.PanPlayerCameraTo(state.Slot, _arenaCenter, 0f);
             state.LastSafe = position;
             ApplyHeroStats(state.Slot, true);
@@ -490,7 +503,7 @@ public partial class MapScript : IWasmModule
             if (!state.Hero.IsValid || state.Hero.IsDead) continue;
 
             state.Heat = MathF.Min(200f, state.Heat + 18f);
-            _api.DealDamage(UnitId.Invalid, state.Hero, state.Hero.MaxHealth * 0.08f);
+            _api.DealTypedDamage(state.Hero, state.Hero, state.Hero.MaxHealth * 0.08f, "fire");
             _api.ShowFeedbackText("Sudden death", state.Hero.Position);
         }
     }
@@ -571,11 +584,13 @@ public partial class MapScript : IWasmModule
             if (!state.Hero.IsValid || state.Hero.IsDead) continue;
 
             foreach (UnitId enemy in EnemiesInRadius(state.Hero.Position, 6f, state.Slot))
-                _api.DealDamage(state.Hero, enemy, 6f);
+                _api.DealTypedDamage(state.Hero, enemy, 6f, "fire");
         }
     }
 
     private float _passiveClock;
+
+    private bool _reflecting;
 
     private void HandleUnitDamaged(UnitId victimUnit, UnitId attackerUnit, float amount)
     {
@@ -587,8 +602,12 @@ public partial class MapScript : IWasmModule
             attacker.DamageDealt += amount;
             victim.Heat = MathF.Min(200f, victim.Heat + amount * 0.35f);
 
-            if (victim.ShieldAmount > 0f && _matchSeconds <= victim.ShieldUntil && victim.ShieldReflect > 0f)
-                _api.DealDamage(victim.Hero, attacker.Hero, victim.ShieldReflect);
+            if (!_reflecting && victim.ShieldAmount > 0f && _matchSeconds <= victim.ShieldUntil && victim.ShieldReflect > 0f)
+            {
+                _reflecting = true;
+                _api.DealTypedDamage(victim.Hero, attacker.Hero, victim.ShieldReflect, "fire");
+                _reflecting = false;
+            }
         }
     }
 
@@ -610,13 +629,15 @@ public partial class MapScript : IWasmModule
         if (_phase == WarlockPhase.Combat && victim.PassiveChoice == PassiveLastEmber && !victim.LastEmberUsed)
         {
             victim.LastEmberUsed = true;
-            UnitId hero = (UnitId)deadUnitId;
-            _api.ReviveUnit(hero, victim.LastSafe);
-            victim.Hero = hero;
-            _heroSlots[deadUnitId] = victim.Slot;
-            ApplyHeroStats(victim.Slot, true);
-            _api.SetUnitHealth(hero, MathF.Max(1f, hero.MaxHealth * 0.15f));
-            _api.SetUnitInvulnerable(hero, true);
+            _heroSlots.Remove(deadUnitId);
+            if (!SpawnHeroAt(victim, victim.LastSafe).IsValid)
+            {
+                Eliminate(victim, "was knocked out");
+                return;
+            }
+
+            _api.SetUnitHealth(victim.Hero, MathF.Max(1f, victim.Hero.MaxHealth * 0.15f));
+            _api.SetUnitInvulnerable(victim.Hero, true);
             _heroesToUnfreeze.Add((victim.Slot, _matchSeconds + 2f));
             _api.ShowFeedbackText("Last Ember", victim.LastSafe);
             _api.SendMessageToPlayer(victim.Slot, "Last Ember keeps you alive once this round.");
