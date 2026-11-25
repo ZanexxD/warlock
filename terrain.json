@@ -868,6 +868,147 @@
   "CameraBoundsTop": -160,
   "CameraBoundsBottom": 160,
   "SkyboxPath": "",
-  "Coordinates": [],
-  "SpawnAnchors": []
+  "Coordinates": [
+    {
+      "Name": "warlock_arena",
+      "MinX": -98,
+      "MinZ": 24,
+      "MaxX": 98,
+      "MaxZ": 144
+    },
+    {
+      "Name": "warlock_forge_1",
+      "MinX": -79.5,
+      "MinZ": -67.5,
+      "MaxX": -78.5,
+      "MaxZ": -66.5
+    },
+    {
+      "Name": "warlock_forge_2",
+      "MinX": -107.5,
+      "MinZ": -119.5,
+      "MaxX": -106.5,
+      "MaxZ": -118.5
+    },
+    {
+      "Name": "warlock_forge_3",
+      "MinX": -51.5,
+      "MinZ": -119.5,
+      "MaxX": -50.5,
+      "MaxZ": -118.5
+    },
+    {
+      "Name": "warlock_forge_4",
+      "MinX": -55.5,
+      "MinZ": -47.5,
+      "MaxX": -54.5,
+      "MaxZ": -46.5
+    },
+    {
+      "Name": "warlock_forge_5",
+      "MinX": -123.5,
+      "MinZ": -95.5,
+      "MaxX": -122.5,
+      "MaxZ": -94.5
+    },
+    {
+      "Name": "warlock_forge_6",
+      "MinX": -99.5,
+      "MinZ": -47.5,
+      "MaxX": -98.5,
+      "MaxZ": -46.5
+    },
+    {
+      "Name": "warlock_forge_7",
+      "MinX": 80.5,
+      "MinZ": -67.5,
+      "MaxX": 81.5,
+      "MaxZ": -66.5
+    },
+    {
+      "Name": "warlock_forge_8",
+      "MinX": 140.5,
+      "MinZ": -119.5,
+      "MaxX": 141.5,
+      "MaxZ": -118.5
+    },
+    {
+      "Name": "warlock_forge_9",
+      "MinX": 20.5,
+      "MinZ": -115.5,
+      "MaxX": 21.5,
+      "MaxZ": -114.5
+    },
+    {
+      "Name": "warlock_forge_10",
+      "MinX": 136.5,
+      "MinZ": -15.5,
+      "MaxX": 137.5,
+      "MaxZ": -14.5
+    },
+    {
+      "Name": "warlock_forge_11",
+      "MinX": 16.5,
+      "MinZ": -27.5,
+      "MaxX": 17.5,
+      "MaxZ": -26.5
+    },
+    {
+      "Name": "warlock_forge_12",
+      "MinX": 80.5,
+      "MinZ": -111.5,
+      "MaxX": 81.5,
+      "MaxZ": -110.5
+    }
+  ],
+  "SpawnAnchors": [
+    {
+      "Player": 1,
+      "CoordinateName": "warlock_forge_1"
+    },
+    {
+      "Player": 2,
+      "CoordinateName": "warlock_forge_2"
+    },
+    {
+      "Player": 3,
+      "CoordinateName": "warlock_forge_3"
+    },
+    {
+      "Player": 4,
+      "CoordinateName": "warlock_forge_4"
+    },
+    {
+      "Player": 5,
+      "CoordinateName": "warlock_forge_5"
+    },
+    {
+      "Player": 6,
+      "CoordinateName": "warlock_forge_6"
+    },
+    {
+      "Player": 7,
+      "CoordinateName": "warlock_forge_7"
+    },
+    {
+      "Player": 8,
+      "CoordinateName": "warlock_forge_8"
+    },
+    {
+      "Player": 9,
+      "CoordinateName": "warlock_forge_9"
+    },
+    {
+      "Player": 10,
+      "CoordinateName": "warlock_forge_10"
+    },
+    {
+      "Player": 11,
+      "CoordinateName": "warlock_forge_11"
+    },
+    {
+      "Player": 12,
+      "CoordinateName": "warlock_forge_12"
+    }
+  ]
 }
