@@ -37,15 +37,16 @@ public sealed class WarlockPlayerState
     public int Slot;
     public UnitId Hero = UnitId.Invalid;
     public Vector3 Forge;
-    public int Gold;
     public int Crowns;
     public bool Ready;
     public bool Eliminated;
     public float Heat;
+    public int HeatBadgeShown = int.MinValue;
     public float AppliedMaxHealth;
     public float DamageDealt;
     public int Kills;
     public Vector3 LastSafe;
+    public float NextCollapseFeedbackAt;
     public readonly int[] AbilityChoice = { -1, -1, -1, -1 };
     public readonly int[] AbilityLevel = { 1, 1, 1, 1 };
     public readonly int[] AbilitySpent = new int[4];
@@ -88,13 +89,15 @@ public partial class MapScript : IWasmModule
     private const int LastPlayerSlot = 12;
     private const int RoundsToPlay = 5;
     private const int CrownsToWin = 3;
-    private const float ForgeSecondsFirst = 40f;
-    private const float ForgeSeconds = 25f;
+    private const float ForgeSecondsFirst = 45f;
+    private const float ForgeSeconds = 45f;
     private const float CombatSeconds = 90f;
     private const float ResolutionSeconds = 4f;
     private const float SuddenDeathStart = 70f;
     private const float SuddenDeathInterval = 8f;
     private const float VentInterval = 14f;
+    private const float VentTelegraphSeconds = 0.65f;
+    private const float VentImpactRadius = 6f;
     private const float StartingGold = 300f;
     private const float RoundGold = 220f;
     private const float KillGold = 60f;
@@ -102,10 +105,27 @@ public partial class MapScript : IWasmModule
     private const float HeatDecayPerSecond = 6f;
     private const int MaxWallsPerPlayer = 3;
     private const int MaxWallsGlobal = 12;
-    private const float ForgeCameraRadius = 24f;
+    private const float ForgeCameraRadius = 30f;
+    private const float ForgeWarningThirty = 30f;
+    private const float ForgeWarningFifteen = 15f;
+    private const float ForgeWarningFive = 5f;
+    private const float CollapseStartSeconds = 18f;
+    private const float CollapseEndSeconds = 48f;
+    private const float CollapseFinalRadius = 24f;
+    private const float CollapseDamageFraction = 0.015f;
+    private const float CollapseKnockbackForce = 2.5f;
+    private const int CollapseRayCount = 16;
+    private const float CollapseSampleStep = 0.5f;
+    private const float CollapseMaximumRadius = 60f;
+    private const float CollapseSafeMargin = 3f;
+    private const float CollapseTickSeconds = 0.5f;
+    private const float CollapseVisualSeconds = 1f;
     private const string ScoresBoardId = "warlock_scores";
 
     private static readonly Vector3 White = Vector3.One;
+    private static readonly Vector3 CollapseColor = new(1f, 0.45f, 0.1f);
+    private static readonly Vector3 HeatBadgeLow = new(1f, 0.85f, 0.2f);
+    private static readonly Vector3 HeatBadgeHigh = new(1f, 0.18f, 0.08f);
 
     private IGameAPI _api = null!;
     private WarlockPhase _phase = WarlockPhase.Forge;
@@ -115,6 +135,9 @@ public partial class MapScript : IWasmModule
     private float _combatClock;
     private float _resolutionClock;
     private float _nextVentAt;
+    private Vector3 _pendingVent;
+    private float _pendingVentAt;
+    private bool _ventPending;
     private float _nextSuddenDeathAt;
     private bool _suddenDeath;
     private bool _finished;
@@ -122,7 +145,14 @@ public partial class MapScript : IWasmModule
     private float _hudClock;
     private float _statsClock;
     private float _botClock;
+    private float _collapseStartRadius = CollapseFinalRadius;
+    private float _collapseRadius = CollapseFinalRadius;
+    private bool _collapseAnnounced;
+    private float _nextCollapseTickAt;
+    private float _nextCollapseVisualAt;
+    private int _forgeWarningMask;
 
+    private readonly Dictionary<int, UnitId[]> _booths = new();
     private readonly Dictionary<int, WarlockPlayerState> _playerStates = new();
     private readonly Dictionary<int, int> _heroSlots = new();
     private readonly List<WallState> _walls = new();
@@ -152,7 +182,7 @@ public partial class MapScript : IWasmModule
 
         StartForge(1);
 
-        _api.BroadcastMessage("Warlock: five rounds, three crowns. Spend gold in the forge, then knock your rivals into the lava.");
+        _api.BroadcastMessage("Warlock: five rounds, three crowns. Select a pedestal at your forge to buy, then knock your rivals into the lava.");
     }
 
     public void Update(IGameAPI api, float delta)
@@ -162,10 +192,12 @@ public partial class MapScript : IWasmModule
         ProcessPending();
         ProcessWalls();
         ProcessUnfreeze();
+        TickPendingCasts();
 
         if (_phase == WarlockPhase.Forge)
         {
             _forgeClock -= delta;
+            CheckForgeWarnings();
             TickBots(delta);
             if (_forgeClock <= 0f || AllReady())
                 StartCombat();
@@ -231,6 +263,7 @@ public partial class MapScript : IWasmModule
 
         state.Hero = hero;
         state.AppliedMaxHealth = 0f;
+        state.HeatBadgeShown = int.MinValue;
         state.LastSafe = position;
         _heroSlots[hero.UniqueId] = state.Slot;
 
@@ -266,6 +299,12 @@ public partial class MapScript : IWasmModule
         _combatClock = 0f;
         _suddenDeath = false;
         _nextSuddenDeathAt = 0f;
+        _forgeWarningMask = 0;
+        _collapseRadius = _collapseStartRadius;
+        _collapseAnnounced = false;
+        _nextCollapseTickAt = 0f;
+        _nextCollapseVisualAt = 0f;
+        _api.StartCountdownTimer(_forgeClock, "BUY PHASE");
 
         foreach (WarlockPlayerState state in _playerStates.Values)
         {
@@ -273,6 +312,7 @@ public partial class MapScript : IWasmModule
             state.Eliminated = false;
             state.Heat = 0f;
             state.DamageDealt = 0f;
+            state.NextCollapseFeedbackAt = 0f;
             state.AnchorActive = false;
             state.BeaconActive = false;
             state.VeilUntil = 0f;
@@ -286,8 +326,7 @@ public partial class MapScript : IWasmModule
             state.RootUntil = 0f;
             state.PhoenixUsed = false;
             state.LastEmberUsed = false;
-            state.Gold += (int)(round == 1 ? StartingGold : RoundGold + state.Crowns * CrownGold);
-            _api.SetPlayerGold(state.Slot, state.Gold);
+            AddGold(state, (int)(round == 1 ? StartingGold : RoundGold + state.Crowns * CrownGold));
 
             RespawnHero(state);
             state.LastSafe = state.Forge;
@@ -304,10 +343,10 @@ public partial class MapScript : IWasmModule
                 state.Forge.Z + ForgeCameraRadius);
             _api.PanPlayerCameraTo(state.Slot, state.Forge, 0f);
             _api.SetPlayerHudElementVisible(state.Slot, HudElement.Leaderboard, true);
-            _api.SendMessageToPlayer(state.Slot, $"Forge {round}/{RoundsToPlay}: -buy q1..q5, w1..w5, e1..e5, r1..r5, p1..p5, -up q, -item 1..8, -sell q, -ready.");
+            _api.SendMessageToPlayer(state.Slot, $"Forge {round}/{RoundsToPlay}: select a pedestal to buy, or type -buy q1, -buy p3, -item 4, -up q, -sell q, -ready. The forge closes in {_forgeClock:0} seconds.");
         }
 
-        Broadcast($"Forge {round}/{RoundsToPlay}: buy your kit, then -ready.");
+        Broadcast($"Forge {round}/{RoundsToPlay}: buy your kit. The forge closes in {_forgeClock:0} seconds.");
         RefreshHud(true);
     }
 
@@ -317,7 +356,13 @@ public partial class MapScript : IWasmModule
 
         _phase = WarlockPhase.Combat;
         _combatClock = 0f;
-        _nextVentAt = 8f;
+        _nextVentAt = _matchSeconds + 8f;
+        _collapseRadius = _collapseStartRadius;
+        _collapseAnnounced = false;
+        _nextCollapseTickAt = 0f;
+        _nextCollapseVisualAt = 0f;
+        _api.StopCountdownTimer();
+        _ventPending = false;
         _nextSuddenDeathAt = SuddenDeathStart;
         _suddenDeath = false;
 
@@ -346,6 +391,7 @@ public partial class MapScript : IWasmModule
             _api.SendMessageToPlayer(state.Slot, "Fight. The lava is the only line that matters.");
         }
 
+        Broadcast("The forge closes.");
         Broadcast($"Round {_round}: combat. Sudden death at {SuddenDeathStart:0}s.");
         RefreshHud(true);
     }
@@ -368,10 +414,16 @@ public partial class MapScript : IWasmModule
 
         TickBotCombat(delta);
 
+        if (_ventPending && _matchSeconds >= _pendingVentAt)
+        {
+            _ventPending = false;
+            EruptVent(_pendingVent);
+        }
+
         if (_matchSeconds >= _nextVentAt)
         {
             _nextVentAt = _matchSeconds + VentInterval;
-            EruptVent();
+            TelegraphVent();
         }
 
         if (!_suddenDeath && _combatClock >= SuddenDeathStart)
@@ -387,12 +439,116 @@ public partial class MapScript : IWasmModule
             ApplySuddenDeath();
         }
 
+        TickCollapse();
+
         List<WarlockPlayerState> alive = _playerStates.Values
             .Where(state => !state.Eliminated)
             .ToList();
 
         if (alive.Count <= 1 || _combatClock >= CombatSeconds)
             EndRound(alive);
+    }
+
+    private void CheckForgeWarnings()
+    {
+        if (_forgeWarningMask >= 3 || _forgeClock > ForgeWarningThirty) return;
+
+        int threshold = _forgeClock <= ForgeWarningFive ? 3 : _forgeClock <= ForgeWarningFifteen ? 2 : 1;
+        if (threshold <= _forgeWarningMask) return;
+        _forgeWarningMask = threshold;
+
+        string message = threshold switch
+        {
+            3 => "5 seconds left to buy.",
+            2 => "15 seconds left to buy.",
+            _ => "30 seconds left to buy."
+        };
+
+        Broadcast(message);
+
+        foreach (WarlockPlayerState state in _playerStates.Values)
+        {
+            if (state.Eliminated || !state.Hero.IsValid || state.Hero.IsDead) continue;
+            _api.ShowFeedbackText(message, state.Hero.Position);
+        }
+    }
+
+    private void TickCollapse()
+    {
+        if (_combatClock < CollapseStartSeconds) return;
+
+        float progress = Math.Clamp(
+            (_combatClock - CollapseStartSeconds) / (CollapseEndSeconds - CollapseStartSeconds), 0f, 1f);
+        _collapseRadius = _collapseStartRadius + (CollapseFinalRadius - _collapseStartRadius) * progress;
+
+        if (!_collapseAnnounced)
+        {
+            _collapseAnnounced = true;
+            Broadcast("The ring is collapsing. Get to the center.");
+            _api.SpawnExpandingGroundRing(_arenaCenter, _collapseStartRadius, 12f, 1.4f, CollapseColor);
+        }
+
+        if (_matchSeconds >= _nextCollapseVisualAt)
+        {
+            _nextCollapseVisualAt = _matchSeconds + CollapseVisualSeconds;
+            DrawCollapseRing();
+        }
+
+        if (_matchSeconds < _nextCollapseTickAt) return;
+        _nextCollapseTickAt = _matchSeconds + CollapseTickSeconds;
+
+        float damageScale = 1f + 0.1f * (_round - 1);
+        foreach (WarlockPlayerState state in _playerStates.Values)
+        {
+            if (state.Eliminated || !state.Hero.IsValid || state.Hero.IsDead) continue;
+
+            Vector3 offset = state.Hero.Position - _arenaCenter;
+            offset.Y = 0f;
+            float distance = offset.Length();
+            if (distance <= _collapseRadius) continue;
+
+            Vector3 outward = distance < 0.001f ? new Vector3(1f, 0f, 0f) : offset / distance;
+            float step = MathF.Min(CollapseKnockbackForce, MathF.Max(0f, distance - 4f));
+            if (step > 0f)
+            {
+                Vector3 destination = state.Hero.Position - outward * step;
+                if (!IsOverLava(destination) && InsideArena(destination))
+                    _api.TeleportUnit(state.Hero, destination);
+            }
+
+            _api.DealTypedDamage(state.Hero, state.Hero, state.Hero.MaxHealth * CollapseDamageFraction * damageScale, "magic");
+
+            if (_matchSeconds >= state.NextCollapseFeedbackAt)
+            {
+                state.NextCollapseFeedbackAt = _matchSeconds + 2f;
+                _api.ShowFeedbackText("Collapsing ring", state.Hero.Position);
+            }
+        }
+    }
+
+    private void DrawCollapseRing()
+    {
+        for (int index = 0; index < CollapseRayCount; index++)
+        {
+            float startAngle = MathF.Tau * index / CollapseRayCount;
+            float endAngle = MathF.Tau * (index + 1) / CollapseRayCount;
+            Vector2 start = new(
+                _arenaCenter.X + MathF.Cos(startAngle) * _collapseRadius,
+                _arenaCenter.Z + MathF.Sin(startAngle) * _collapseRadius);
+            Vector2 end = new(
+                _arenaCenter.X + MathF.Cos(endAngle) * _collapseRadius,
+                _arenaCenter.Z + MathF.Sin(endAngle) * _collapseRadius);
+            _api.DrawLineOnTerrain(start, end, CollapseColor, 1.2f, 0.35f);
+        }
+    }
+
+    private bool IsInsideCollapse(Vector3 position)
+    {
+        if (IsOverLava(position) || !InsideArena(position)) return false;
+
+        Vector3 offset = position - _arenaCenter;
+        offset.Y = 0f;
+        return offset.Length() <= _collapseRadius - CollapseSafeMargin;
     }
 
     private float _lastSafeUpdate;
@@ -450,6 +606,7 @@ public partial class MapScript : IWasmModule
     {
         _finished = true;
         _phase = WarlockPhase.Finished;
+        _api.StopCountdownTimer();
         RestoreAllWalls();
         ClearPending();
 
@@ -503,22 +660,33 @@ public partial class MapScript : IWasmModule
             if (!state.Hero.IsValid || state.Hero.IsDead) continue;
 
             state.Heat = MathF.Min(200f, state.Heat + 18f);
-            _api.DealTypedDamage(state.Hero, state.Hero, state.Hero.MaxHealth * 0.08f, "fire");
+            _api.DealTypedDamage(state.Hero, state.Hero, state.Hero.MaxHealth * 0.08f, "magic");
             _api.ShowFeedbackText("Sudden death", state.Hero.Position);
         }
     }
 
-    private void EruptVent()
+    private void TelegraphVent()
     {
         if (_ventPositions.Count == 0) return;
 
-        Vector3 vent = _ventPositions[_api.RandomInt(0, _ventPositions.Count - 1)];
-        _api.SpawnVisualEffect("energy_explosion.rtex", vent, 3f);
+        _pendingVent = _ventPositions[_api.RandomInt(0, _ventPositions.Count - 1)];
+        _pendingVentAt = _matchSeconds + VentTelegraphSeconds;
+        _ventPending = true;
+
+        _api.SpawnExpandingGroundRing(_pendingVent, VentImpactRadius, 4f, 0.9f, CollapseColor);
+        _api.ShowFeedbackText("Vent", _pendingVent);
+        Broadcast("A vent cracks open.");
+    }
+
+    private void EruptVent(Vector3 vent)
+    {
+        _api.SpawnExpandingBurstSphere(vent, VentImpactRadius + 1f, 14f, 0.5f, CollapseColor);
+        _api.SpawnGroundShockwave(vent, new Vector3(0f, 0f, 1f), VentImpactRadius, 12f, 0.45f, CollapseColor);
 
         foreach (WarlockPlayerState state in _playerStates.Values)
         {
             if (state.Eliminated || !state.Hero.IsValid || state.Hero.IsDead) continue;
-            if (Vector3.Distance(state.Hero.Position, vent) > 6f) continue;
+            if (Vector3.Distance(state.Hero.Position, vent) > VentImpactRadius) continue;
 
             state.Heat = MathF.Min(200f, state.Heat + 20f);
             ApplyKnockback(state.Hero, vent, 8f, 1);
@@ -560,16 +728,38 @@ public partial class MapScript : IWasmModule
                 state.ShieldReflect = 0f;
             }
 
-            if (refreshSafe && _phase == WarlockPhase.Combat && !IsOverLava(state.Hero.Position) && InsideArena(state.Hero.Position))
+            if (refreshSafe && _phase == WarlockPhase.Combat && IsInsideCollapse(state.Hero.Position))
                 state.LastSafe = state.Hero.Position;
 
             ApplyHeroStats(state.Slot, false);
+            UpdateHeatBadge(state);
         }
 
         if (_phase == WarlockPhase.Combat)
             TickPassives(step);
 
+        ReconcileShop();
         RefreshHud(false);
+    }
+
+    private void UpdateHeatBadge(WarlockPlayerState state)
+    {
+        if (_phase != WarlockPhase.Combat) return;
+        if (!state.Hero.IsValid || state.Hero.IsDead) return;
+
+        int heat = (int)MathF.Round(state.Heat);
+        int shown = heat > 0 ? heat : -1;
+        if (shown == state.HeatBadgeShown) return;
+
+        state.HeatBadgeShown = shown;
+        if (shown < 0)
+        {
+            _api.SetUnitOverheadBadge(state.Hero, -1, HeatBadgeLow);
+            return;
+        }
+
+        Vector3 color = Vector3.Lerp(HeatBadgeLow, HeatBadgeHigh, MathF.Min(1f, heat / 200f));
+        _api.SetUnitOverheadBadge(state.Hero, shown, color);
     }
 
     private void TickPassives(float delta)
@@ -584,7 +774,7 @@ public partial class MapScript : IWasmModule
             if (!state.Hero.IsValid || state.Hero.IsDead) continue;
 
             foreach (UnitId enemy in EnemiesInRadius(state.Hero.Position, 6f, state.Slot))
-                _api.DealTypedDamage(state.Hero, enemy, 6f, "fire");
+                _api.DealTypedDamage(state.Hero, enemy, 6f, "magic");
         }
     }
 
@@ -605,7 +795,7 @@ public partial class MapScript : IWasmModule
             if (!_reflecting && victim.ShieldAmount > 0f && _matchSeconds <= victim.ShieldUntil && victim.ShieldReflect > 0f)
             {
                 _reflecting = true;
-                _api.DealTypedDamage(victim.Hero, attacker.Hero, victim.ShieldReflect, "fire");
+                _api.DealTypedDamage(victim.Hero, attacker.Hero, victim.ShieldReflect, "magic");
                 _reflecting = false;
             }
         }
@@ -621,8 +811,7 @@ public partial class MapScript : IWasmModule
         if (killer != null && killer.Slot != victim.Slot)
         {
             killer.Kills++;
-            killer.Gold += (int)KillGold;
-            _api.SetPlayerGold(killer.Slot, killer.Gold);
+            AddGold(killer, (int)KillGold);
             _api.SendMessageToPlayer(killer.Slot, $"Kill: {_api.GetPlayerName(victim.Slot)} is out. +{KillGold:0} gold.");
         }
 
@@ -685,6 +874,7 @@ public partial class MapScript : IWasmModule
         if (state.Hero.IsValid && !state.Hero.IsDead)
             _api.DestroyUnit(state.Hero, false, false);
 
+        DestroyBooths(playerIndex);
         _playerStates.Remove(playerIndex);
         _heroSlots.Remove(state.Hero.UniqueId);
         Broadcast($"{_api.GetPlayerName(playerIndex)} left the arena.");
@@ -707,7 +897,7 @@ public partial class MapScript : IWasmModule
 
         if (text.Equals("-help", StringComparison.OrdinalIgnoreCase))
         {
-            _api.SendMessageToPlayer(slot, "Commands: -buy q1..q5 / w1..w5 / e1..e5 / r1..r5 / p1..p5, -up q|w|e|r, -item 1..8, -sell q|w|e|r|p, -ready.");
+            _api.SendMessageToPlayer(slot, "Commands: select a forge pedestal to buy, or -buy q1..q5 / w1..w5 / e1..e5 / r1..r5 / p1..p5, -up q|w|e|r, -item 1..8, -sell q|w|e|r|p, -ready. A (Ember Shove) knocks rivals out of the arena.");
             return;
         }
 

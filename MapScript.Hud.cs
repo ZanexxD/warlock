@@ -18,7 +18,7 @@ public partial class MapScript
         _bannerHandle = _api.CreateStaticText(string.Empty, _arenaCenter + new Vector3(0f, 16f, 0f), White, 96);
         _api.SetStaticTextVisible(_bannerHandle, false);
 
-        _api.AddInstructionsSection("Warlock", "Five rounds. Three crowns win the arena.\nSpend gold at your forge with -buy q1..q5, w1..w5, e1..e5, r1..r5, p1..p5, -up q|w|e|r, -item 1..8, -sell q|w|e|r|p, then -ready.\nEvery knockback feeds your heat, and heat makes the next shove longer. Lava ends the round.");
+        _api.AddInstructionsSection("Warlock", "Five rounds. Three crowns win the arena.\nThe forge opens for 45 seconds each round: select a pedestal and buy there, or type -buy q1, -buy p3, -item 4, -up q, -sell q, then -ready.\nEvery knockback feeds your heat, and heat makes the next shove longer. Lava ends the round, and the ring starts collapsing after 40 seconds.");
     }
 
     private void RefreshHud(bool force)
@@ -67,7 +67,7 @@ public partial class MapScript
             _api.SetLeaderboardBoardGroup(ScoresBoardId, state.Slot, name);
             _api.AddLeaderboardBoardRow(ScoresBoardId, state.Slot, name, "Crowns", state.Crowns.ToString());
             _api.AddLeaderboardBoardRow(ScoresBoardId, state.Slot, name, "Heat", $"{state.Heat:0}");
-            _api.AddLeaderboardBoardRow(ScoresBoardId, state.Slot, name, "Gold", state.Gold.ToString());
+            _api.AddLeaderboardBoardRow(ScoresBoardId, state.Slot, name, "Gold", ((int)GoldOf(state)).ToString());
             _api.AddLeaderboardBoardRow(ScoresBoardId, state.Slot, name, "Build", DescribeBuild(state));
         }
     }

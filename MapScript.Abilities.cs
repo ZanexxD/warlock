@@ -21,6 +21,28 @@ public partial class MapScript
         int slash = id.LastIndexOf('/');
         if (slash >= 0) id = id[(slash + 1)..];
 
+        float castRange = CastRangeFor(id);
+        if (castRange > 0f)
+        {
+            Vector3 aim = new(target.X, state.Hero.Position.Y, target.Z);
+            if (FlatDistance(state.Hero.Position, aim) > castRange)
+            {
+                WalkIntoRange(state, spellId, id, aim, castRange);
+                return;
+            }
+        }
+
+        CastFor(state, spellId, id, target);
+    }
+
+    private void CastFor(WarlockPlayerState state, string spellId, string id, Vector3 target)
+    {
+        if (string.Equals(id, "cinder_ember_shove", StringComparison.OrdinalIgnoreCase))
+        {
+            CastEmberShove(state, target);
+            return;
+        }
+
         int abilitySlot = SlotOfAbility(state, spellId);
         if (abilitySlot < 0) return;
         int level = state.AbilityLevel[abilitySlot];
@@ -176,7 +198,7 @@ public partial class MapScript
     private void DealAbilityDamage(WarlockPlayerState state, UnitId target, float damage)
     {
         if (!target.IsValid || target.IsDead) return;
-        _api.DealTypedDamage(state.Hero, target, damage * AbilityPower(state), "fire");
+        _api.DealTypedDamage(state.Hero, target, damage * AbilityPower(state), "magic");
     }
 
     private float KnockbackResist(WarlockPlayerState state)
@@ -229,7 +251,9 @@ public partial class MapScript
         float[] push = { 4f, 5f, 6f };
         DealAbilityDamage(state, enemy, damage[level - 1]);
         ApplyKnockback(enemy, state.Hero.Position, push[level - 1], level);
-        _api.SpawnVisualEffect("fire_spear.rtex", enemy.Position, 1.5f);
+        _api.SpawnGroundShockwave(state.Hero.Position, Normalize(enemy.Position - state.Hero.Position), 12f, 18f, 0.45f, CollapseColor);
+        _api.SpawnTargetIndicator(enemy.Position, CollapseColor);
+        _api.TriggerMeshImpulse(enemy, 0.8f, 0.3f, 12f);
     }
 
     private void CastHookOfSlag(WarlockPlayerState state, Vector3 target, int level)
@@ -240,7 +264,9 @@ public partial class MapScript
         float[] pull = { 6f, 7f, 8f };
         DealAbilityDamage(state, enemy, damage[level - 1]);
         PullToward(state, enemy, state.Hero.Position, pull[level - 1]);
-        _api.SpawnVisualEffect("flame_trident_1.rtex", enemy.Position, 1.5f);
+        _api.SpawnGroundShockwave(state.Hero.Position, Normalize(enemy.Position - state.Hero.Position), 12f, 18f, 0.45f, CollapseColor);
+        _api.SpawnTargetIndicator(enemy.Position, CollapseColor);
+        _api.TriggerMeshImpulse(enemy, 0.8f, 0.3f, 12f);
     }
 
     private void PullToward(WarlockPlayerState state, UnitId enemy, Vector3 destination, float distance)
@@ -275,7 +301,8 @@ public partial class MapScript
         float[] damage = { 12f, 18f, 24f };
         foreach (UnitId enemy in EnemiesInRadius(origin, 4f, state.Slot))
             DealAbilityDamage(state, enemy, damage[level - 1]);
-        _api.SpawnVisualEffect("magic_boots.rtex", point, 1.5f);
+        _api.SpawnExpandingGroundRing(point, 6.5f, 14f, 0.45f, CollapseColor);
+        _api.SpawnTargetIndicator(point, CollapseColor);
     }
 
     private void CastQuakePalm(WarlockPlayerState state, Vector3 target, int level)
@@ -380,7 +407,8 @@ public partial class MapScript
             Samples = samples
         });
 
-        _api.SpawnVisualEffect("stone_forge.rtex", center, 2f);
+        _api.SpawnGroundShockwave(center, perpendicular, 6f, 10f, 0.6f, CollapseColor);
+        _api.SpawnTargetIndicator(center, CollapseColor);
         _api.SendMessageToPlayer(state.Slot, "Slag Rampart is up.");
     }
 
@@ -394,7 +422,7 @@ public partial class MapScript
             ApplySlow(enemy, 0.3f, 2f);
         }
 
-        _api.SpawnVisualEffect("lightning_gem.rtex", state.Hero.Position, 2f);
+        _api.SpawnExpandingGroundRing(state.Hero.Position, 5.5f, 12f, 0.45f, CollapseColor);
     }
 
     private void CastVentRide(WarlockPlayerState state, Vector3 target, int level)
@@ -419,7 +447,8 @@ public partial class MapScript
         _api.TeleportUnit(state.Hero, exit);
         foreach (UnitId enemy in EnemiesInRadius(origin, 3f, state.Slot))
             DealAbilityDamage(state, enemy, damage[level - 1]);
-        _api.SpawnVisualEffect("fire_elemental_2.rtex", origin, 2f);
+        _api.SpawnExpandingBurstSphere(origin, 3f, 12f, 0.5f, CollapseColor);
+        _api.SpawnExpandingGroundRing(exit, 2.5f, 8f, 0.4f, CollapseColor);
     }
 
     private void CastCinderMend(WarlockPlayerState state, int level)
@@ -430,14 +459,14 @@ public partial class MapScript
         float[] damage = { 25f, 40f, 55f };
         foreach (UnitId enemy in EnemiesInRadius(state.Hero.Position, 4f, state.Slot))
             DealAbilityDamage(state, enemy, damage[level - 1]);
-        _api.SpawnVisualEffect("divine_flame.rtex", state.Hero.Position, 2f);
+        _api.SpawnExpandingGroundRing(state.Hero.Position, 4f, 8f, 0.6f, HealColor);
     }
 
     private void CastAshVeil(WarlockPlayerState state)
     {
         state.VeilUntil = _matchSeconds + 2.5f;
         ApplyHeroStats(state.Slot, true);
-        _api.SpawnVisualEffect("magic_shield_3.rtex", state.Hero.Position, 2f);
+        _api.SpawnExpandingGroundRing(state.Hero.Position, 2.5f, 6f, 0.5f, ShieldColor);
     }
 
     private void CastMoltenPlate(WarlockPlayerState state, int level)
@@ -447,7 +476,7 @@ public partial class MapScript
         state.ShieldReflect = 10f + (level - 1) * 5f;
         state.ShieldUntil = _matchSeconds + 5f;
         ApplyHeroStats(state.Slot, true);
-        _api.SpawnVisualEffect("crystal_shield.rtex", state.Hero.Position, 2f);
+        _api.SpawnExpandingGroundRing(state.Hero.Position, 3f, 7f, 0.55f, ShieldColor);
     }
 
     private void CastGraveAnchor(WarlockPlayerState state)
@@ -455,7 +484,7 @@ public partial class MapScript
         state.AnchorActive = true;
         state.AnchorPosition = state.Hero.Position;
         state.AnchorUntil = _matchSeconds + 6f;
-        _api.SpawnVisualEffect("ancient_pool.rtex", state.AnchorPosition, 2f);
+        _api.SpawnExpandingGroundRing(state.AnchorPosition, 2f, 6f, 0.8f, ShieldColor);
         _api.SendMessageToPlayer(state.Slot, "Grave Anchor is set for 6 seconds.");
     }
 
@@ -466,7 +495,9 @@ public partial class MapScript
         float[] damage = { 35f, 50f, 65f };
         DealAbilityDamage(state, enemy, damage[level - 1]);
         ApplySlow(enemy, 0.4f, 2.5f);
-        _api.SpawnVisualEffect("flaming_skull_1.rtex", enemy.Position, 2f);
+        _api.SpawnGroundShockwave(state.Hero.Position, Normalize(enemy.Position - state.Hero.Position), 10f, 16f, 0.45f, CollapseColor);
+        _api.SpawnTargetIndicator(enemy.Position, CollapseColor);
+        _api.TriggerMeshImpulse(enemy, 0.7f, 0.3f, 12f);
     }
 
     private void CastEmberRecall(WarlockPlayerState state)
@@ -475,7 +506,7 @@ public partial class MapScript
         {
             state.BeaconActive = false;
             _api.TeleportUnit(state.Hero, state.Beacon);
-            _api.SpawnVisualEffect("clock.rtex", state.Beacon, 2f);
+            _api.SpawnExpandingGroundRing(state.Beacon, 2f, 6f, 0.6f, ShieldColor);
             return;
         }
 
@@ -528,14 +559,14 @@ public partial class MapScript
         _api.StunUnit(enemy, 0.3f);
         float[] damage = { 40f, 60f, 80f };
         DealAbilityDamage(state, enemy, damage[level - 1]);
-        _api.SpawnVisualEffect("cosmic_orb.rtex", self, 2f);
+        _api.SpawnExpandingBurstSphere(self, 3f, 12f, 0.5f, CollapseColor);
     }
 
     private void CastColossus(WarlockPlayerState state)
     {
         state.ColossusUntil = _matchSeconds + 8f;
         ApplyHeroStats(state.Slot, true);
-        _api.SpawnVisualEffect("stone_lich.rtex", state.Hero.Position, 2.5f);
+        _api.SpawnExpandingBurstSphere(state.Hero.Position, 4f, 10f, 0.6f, CollapseColor);
         _api.SendMessageToPlayer(state.Slot, "Colossus of Slag: bigger, heavier, harder to move.");
     }
 
@@ -561,5 +592,214 @@ public partial class MapScript
                 ApplyKnockback(enemy, center, push[level - 1], level);
             }
         });
+    }
+
+    private const float EmberShoveRadius = 3.4f;
+    private const float EmberShoveTelegraphSeconds = 0.9f;
+    private const float EmberShovePush = 10f;
+    private const int ShoveRingSegments = 20;
+    private const float ShoveRingWidth = 0.35f;
+
+    private void CastEmberShove(WarlockPlayerState state, Vector3 target)
+    {
+        Vector3 origin = state.Hero.Position;
+        Vector3 point = new(target.X, origin.Y, target.Z);
+        int slot = state.Slot;
+
+        _api.SpawnTargetIndicator(point, CollapseColor);
+        _api.SpawnExpandingGroundRing(
+            point, EmberShoveRadius, EmberShoveRadius / EmberShoveTelegraphSeconds, EmberShoveTelegraphSeconds, CollapseColor);
+        DrawShoveCircle(point, EmberShoveTelegraphSeconds);
+        _api.ShowFeedbackText("Ember Shove", point);
+
+        Schedule(EmberShoveTelegraphSeconds, () =>
+        {
+            WarlockPlayerState? caster = StateOf(slot);
+            if (caster == null || caster.Eliminated) return;
+
+            _api.SpawnGroundShockwave(point, Normalize(point - origin), EmberShoveRadius, 16f, 0.45f, CollapseColor);
+            _api.SpawnExpandingBurstSphere(point, EmberShoveRadius + 0.6f, 16f, 0.4f, CollapseColor);
+
+            foreach (UnitId enemy in EnemiesInRadius(point, EmberShoveRadius, slot))
+            {
+                ApplyKnockback(enemy, origin, EmberShovePush, 1);
+                _api.TriggerMeshImpulse(enemy, 0.9f, 0.3f, 12f);
+                _api.ShowFeedbackText("Ember Shove", enemy.Position);
+            }
+        });
+    }
+
+    private void DrawShoveCircle(Vector3 center, float duration)
+    {
+        for (int index = 0; index < ShoveRingSegments; index++)
+        {
+            float startAngle = MathF.Tau * index / ShoveRingSegments;
+            float endAngle = MathF.Tau * (index + 1) / ShoveRingSegments;
+            Vector2 start = new(
+                center.X + MathF.Cos(startAngle) * EmberShoveRadius,
+                center.Z + MathF.Sin(startAngle) * EmberShoveRadius);
+            Vector2 end = new(
+                center.X + MathF.Cos(endAngle) * EmberShoveRadius,
+                center.Z + MathF.Sin(endAngle) * EmberShoveRadius);
+            _api.DrawLineOnTerrain(start, end, CollapseColor, duration, ShoveRingWidth);
+        }
+    }
+
+    private const float PendingCastTimeoutSeconds = 4f;
+
+    private static readonly Vector3 HealColor = new(0.35f, 1f, 0.45f);
+    private static readonly Vector3 ShieldColor = new(0.45f, 0.7f, 1f);
+
+    private readonly List<PendingCast> _pendingCasts = new();
+
+    private class PendingCast
+    {
+        public int Slot;
+        public string SpellId = string.Empty;
+        public string AbilityId = string.Empty;
+        public Vector3 Target;
+        public float Range;
+        public float ExpiresAt;
+    }
+
+    private static float CastRangeFor(string abilityId) => abilityId switch
+    {
+        "cinder_ash_lance" => 12f,
+        "cinder_hook_of_slag" => 12f,
+        "cinder_emberstep" => 9f,
+        "cinder_slag_bloom" => 10f,
+        "cinder_slag_rampart" => 8f,
+        "cinder_vent_ride" => 9f,
+        "cinder_searing_brand" => 10f,
+        "cinder_anvil_from_heaven" => 14f,
+        "cinder_slag_tide" => 12f,
+        "cinder_pit_answers" => 12f,
+        _ => 0f
+    };
+
+    private static float FlatDistance(Vector3 left, Vector3 right)
+    {
+        float x = left.X - right.X;
+        float z = left.Z - right.Z;
+        return MathF.Sqrt(x * x + z * z);
+    }
+
+    private static string AbilityNameOf(string abilityId)
+    {
+        for (int slot = 0; slot < SlotAbilityIds.Length; slot++)
+        {
+            for (int option = 0; option < SlotAbilityIds[slot].Length; option++)
+            {
+                if (SlotAbilityIds[slot][option].EndsWith("/" + abilityId, StringComparison.OrdinalIgnoreCase))
+                    return SlotAbilityNames[slot * SlotOptionCount + option];
+            }
+        }
+
+        return abilityId;
+    }
+
+    private float ManaCostOfAbility(WarlockPlayerState state, string spellId)
+    {
+        if (string.Equals(spellId, EmberShoveAbilityId, StringComparison.OrdinalIgnoreCase)) return EmberShoveManaCost;
+
+        int slot = SlotOfAbility(state, spellId);
+        if (slot < 0) return 0f;
+        return ManaCostFor(slot, Math.Max(1, state.AbilityLevel[slot]));
+    }
+
+    private void WalkIntoRange(WarlockPlayerState state, string spellId, string abilityId, Vector3 target, float range)
+    {
+        CancelPendingCast(state.Slot, true);
+        if (!state.Hero.IsValid || state.Hero.IsDead) return;
+
+        Vector3 origin = state.Hero.Position;
+        Vector3 direction = Normalize(target - origin);
+        float standOff = MathF.Max(1f, range * 0.7f);
+        Vector3 stand = target - direction * standOff;
+        stand.Y = origin.Y;
+
+        if (!_api.IsPointPassable(stand.X, stand.Z, PathingFlags.Ground) || !InsideArena(stand))
+        {
+            Vector3 reachable = origin;
+            for (int sample = 1; sample <= 6; sample++)
+            {
+                Vector3 candidate = origin + (stand - origin) * (sample / 6f);
+                if (!_api.IsPointPassable(candidate.X, candidate.Z, PathingFlags.Ground) || !InsideArena(candidate)) break;
+                reachable = candidate;
+            }
+
+            stand = reachable;
+        }
+
+        if (FlatDistance(stand, origin) < 0.5f)
+        {
+            _api.SendMessageToPlayer(state.Slot, $"{AbilityNameOf(abilityId)}: there is no ground to walk to.");
+            return;
+        }
+
+        _api.IssueMoveOrder(state.Hero, stand);
+        _pendingCasts.Add(new PendingCast
+        {
+            Slot = state.Slot,
+            SpellId = spellId,
+            AbilityId = abilityId,
+            Target = target,
+            Range = range,
+            ExpiresAt = _matchSeconds + PendingCastTimeoutSeconds
+        });
+
+        _api.SendMessageToPlayer(state.Slot, $"{AbilityNameOf(abilityId)}: moving into range.");
+    }
+
+    private void TickPendingCasts()
+    {
+        for (int index = _pendingCasts.Count - 1; index >= 0; index--)
+        {
+            PendingCast pending = _pendingCasts[index];
+            WarlockPlayerState? state = StateOf(pending.Slot);
+
+            if (state == null || state.Eliminated || _phase != WarlockPhase.Combat)
+            {
+                _pendingCasts.RemoveAt(index);
+                continue;
+            }
+
+            if (!state.Hero.IsValid || state.Hero.IsDead || _matchSeconds >= pending.ExpiresAt)
+            {
+                _pendingCasts.RemoveAt(index);
+                RefundPendingMana(pending, true);
+                continue;
+            }
+
+            if (FlatDistance(state.Hero.Position, pending.Target) > pending.Range) continue;
+
+            _pendingCasts.RemoveAt(index);
+            CastFor(state, pending.SpellId, pending.AbilityId, pending.Target);
+        }
+    }
+
+    private void CancelPendingCast(int slot, bool refund)
+    {
+        for (int index = _pendingCasts.Count - 1; index >= 0; index--)
+        {
+            if (_pendingCasts[index].Slot != slot) continue;
+
+            PendingCast pending = _pendingCasts[index];
+            _pendingCasts.RemoveAt(index);
+            if (refund) RefundPendingMana(pending, false);
+        }
+    }
+
+    private void RefundPendingMana(PendingCast pending, bool announce)
+    {
+        WarlockPlayerState? state = StateOf(pending.Slot);
+        if (state == null || !state.Hero.IsValid || state.Hero.IsDead) return;
+
+        float cost = ManaCostOfAbility(state, pending.SpellId);
+        if (cost <= 0f) return;
+
+        _api.SetUnitMana(state.Hero, MathF.Min(state.Hero.MaxMana, state.Hero.Mana + cost));
+        if (announce)
+            _api.SendMessageToPlayer(pending.Slot, $"{AbilityNameOf(pending.AbilityId)}: the target stayed out of reach.");
     }
 }

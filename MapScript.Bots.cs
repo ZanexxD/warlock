@@ -24,7 +24,7 @@ public partial class MapScript
             if (!state.Ready)
             {
                 BotSpend(state);
-                if (_forgeClock <= 4f || state.Gold < 110) state.Ready = true;
+                if (_forgeClock <= 4f || GoldOf(state) < 110) state.Ready = true;
             }
         }
     }
@@ -33,20 +33,17 @@ public partial class MapScript
     {
         foreach (int slot in BotPurchaseOrder)
         {
-            if (state.AbilityChoice[slot] >= 0 || state.Gold < AbilityCosts[slot]) continue;
-            TryBuyAbility(state, slot, _api.RandomInt(0, 4));
+            if (state.AbilityChoice[slot] >= 0 || GoldOf(state) < AbilityCosts[slot]) continue;
+            TryBuyAbility(state, slot, _api.RandomInt(0, SlotOptionCount - 1));
             return;
         }
 
-        for (int slot = 0; slot < 4; slot++)
+        for (int slot = 0; slot < SlotAbilityIds.Length; slot++)
         {
             if (state.AbilityChoice[slot] < 0) continue;
-            if (state.AbilityLevel[slot] >= 3) continue;
-            int cost = UpgradeCost(state.AbilityLevel[slot]);
-            if (!Spend(state, cost)) continue;
-            state.AbilityLevel[slot]++;
-            state.AbilitySpent[slot] += cost;
-            ApplyAbilityLoadout(state);
+            if (state.AbilityLevel[slot] >= MaxAbilityLevel) continue;
+            if (GoldOf(state) < AbilityCosts[slot]) continue;
+            UpgradeAbility(state, slot);
             return;
         }
 
@@ -54,15 +51,15 @@ public partial class MapScript
         {
             for (int item = 0; item < ItemCosts.Length; item++)
             {
-                if (state.Items[item] || state.Gold < ItemCosts[item]) continue;
+                if (state.Items[item] || GoldOf(state) < ItemCosts[item]) continue;
                 BuyItem(state, item);
                 return;
             }
         }
 
-        if (state.PassiveChoice < 0 && state.Gold >= PassiveCost)
+        if (state.PassiveChoice < 0 && GoldOf(state) >= PassiveCost)
         {
-            BuyPassive(state, (state.Slot % PassiveNames.Length));
+            BuyPassive(state, state.Slot % PassiveNames.Length);
             return;
         }
     }

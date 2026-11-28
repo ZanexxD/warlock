@@ -12,7 +12,7 @@ public partial class MapScript
     private const float ArenaSpawnRadius = 30f;
     private const float VentRadius = 18f;
     private const float BoothPedestalRadius = 5f;
-    private const float BoothPedestalScale = 0.55f;
+    private const float BoothPedestalScale = 0.85f;
 
     private Coordinate _arenaCoordinate;
     private Vector3 _arenaCenter;
@@ -63,6 +63,7 @@ public partial class MapScript
         }
 
         SampleLavaMask();
+        MeasureCollapseRadius();
         SpawnBooths();
     }
 
@@ -103,12 +104,12 @@ public partial class MapScript
         }
     }
 
-    private bool IsOverLava(Vector3 position)
-    {
-        if (!InsideArena(position)) return true;
+    private bool IsOverLava(Vector3 position) => !InsideArena(position) || LavaSample(position.X, position.Z);
 
-        int x = (int)MathF.Floor((position.X - _maskMinX) / LavaMaskStep);
-        int z = (int)MathF.Floor((position.Z - _arenaCoordinate.Min.Z) / LavaMaskStep);
+    private bool LavaSample(float worldX, float worldZ)
+    {
+        int x = (int)MathF.Floor((worldX - _maskMinX) / LavaMaskStep);
+        int z = (int)MathF.Floor((worldZ - _arenaCoordinate.Min.Z) / LavaMaskStep);
         if (x < 0 || z < 0 || x >= _maskWidth || z >= _maskHeight) return true;
         return _lavaMask[z * _maskWidth + x];
     }
@@ -134,6 +135,34 @@ public partial class MapScript
         return _arenaCenter;
     }
 
+    private void MeasureCollapseRadius()
+    {
+        float nearestLava = CollapseMaximumRadius;
+
+        for (int ray = 0; ray < CollapseRayCount; ray++)
+        {
+            float angle = MathF.Tau * ray / CollapseRayCount;
+            float directionX = MathF.Cos(angle);
+            float directionZ = MathF.Sin(angle);
+            float reach = 0f;
+
+            for (float step = CollapseSampleStep; step <= CollapseMaximumRadius; step += CollapseSampleStep)
+            {
+                float x = _arenaCenter.X + directionX * step;
+                float z = _arenaCenter.Z + directionZ * step;
+                if (!InsideArena(new Vector3(x, _arenaCenter.Y, z))) break;
+                if (LavaSample(x, z)) break;
+                reach = step;
+            }
+
+            if (reach < nearestLava) nearestLava = reach;
+        }
+
+        _collapseStartRadius = Math.Clamp(nearestLava, ArenaSpawnRadius + 6f, CollapseMaximumRadius);
+        _collapseRadius = _collapseStartRadius;
+        Broadcast($"Warlock: the arena floor holds to radius {_collapseStartRadius:0}.");
+    }
+
     private void SpawnBooths()
     {
         string[] boothTypes =
@@ -143,24 +172,42 @@ public partial class MapScript
             BuildingIds.WaterElement,
             BuildingIds.FireElement,
             BuildingIds.EarthElement,
-            UnitIds.CrystalShrine
+            BuildingIds.CrystalShrine
         };
 
-        foreach (Vector3 forge in _forgeCenters.Values)
+        foreach (KeyValuePair<int, Vector3> forge in _forgeCenters)
         {
+            Vector3 center = forge.Value;
+            UnitId[] booths = new UnitId[boothTypes.Length];
+
             for (int index = 0; index < boothTypes.Length; index++)
             {
-                Vector3 point = _api.GetRingPosition(forge, BoothPedestalRadius, index, boothTypes.Length);
-                UnitId booth = _api.SpawnUnitForPlayer(boothTypes[index], new Vector2(point.X, point.Z), 0, false, false);
-                if (!booth.IsValid) continue;
+                Vector3 point = _api.GetRingPosition(center, BoothPedestalRadius, index, boothTypes.Length);
+                UnitId booth = _api.SpawnUnitForPlayer(
+                    boothTypes[index], new Vector2(point.X, point.Z), forge.Key, false, true);
+                if (!booth.IsValid)
+                    Fail($"Warlock: could not spawn the forge pedestal {index + 1} for slot {forge.Key}.");
 
                 _api.SetUnitInvulnerable(booth, true);
                 _api.SetUnitFrozen(booth, true);
                 _api.SetUnitScale(booth, BoothPedestalScale);
                 _api.SetUnitHideHealthAndManaBars(booth, true);
                 _api.EnableUnitAutoCombat(booth, false);
-                _api.SetUnitFacing(booth, forge);
+                _api.SetUnitFacing(booth, center);
+                booths[index] = booth;
             }
+
+            _booths[forge.Key] = booths;
         }
+    }
+
+    private void DestroyBooths(int slot)
+    {
+        if (!_booths.TryGetValue(slot, out UnitId[]? booths)) return;
+        _booths.Remove(slot);
+
+        foreach (UnitId booth in booths)
+            if (booth.IsValid && !booth.IsDead)
+                _api.DestroyUnit(booth, false, false);
     }
 }
