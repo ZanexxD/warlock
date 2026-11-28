@@ -19,6 +19,8 @@ public partial class MapScript
     private const float WallEscapeClearance = 0.3f;
     private const float WallEscapeSlack = 2f;
     private const float WallEscapeStep = 0.5f;
+    private const float WallEscapeSearchRadius = 4f;
+    private const int WallEscapeHeadings = 8;
     private const int WallEscapePasses = 4;
 
     private void HandleSpellCast(UnitId caster, string spellId, Vector3 target)
@@ -307,7 +309,7 @@ public partial class MapScript
         widthAxis = new Vector2(MathF.Cos(yawRadians), -MathF.Sin(yawRadians));
     }
 
-    private static bool TryComputeWallEscape(WallState wall, Vector3 point, out Vector3 outward, out float travel)
+    private bool TryPlanWallEscape(WallState wall, Vector3 point, out Vector3 outward, out float travel)
     {
         WallFrame(wall, out Vector2 lengthAxis, out Vector2 widthAxis);
         Vector2 offset = new(point.X - wall.Center.X, point.Z - wall.Center.Z);
@@ -320,47 +322,79 @@ public partial class MapScript
         if (MathF.Abs(alongWidth) > wall.HalfWidth + PushBodyRadius) return false;
 
         float side = alongWidth >= 0f ? 1f : -1f;
-        outward = new Vector3(widthAxis.X * side, 0f, widthAxis.Y * side);
-        travel = wall.HalfWidth + PushBodyRadius + WallEscapeClearance - MathF.Abs(alongWidth);
+        float reach = wall.HalfWidth + PushBodyRadius + WallEscapeClearance;
+        outward = WallOutward(widthAxis, side);
+        travel = FreeTravel(point, outward, reach - MathF.Abs(alongWidth));
+        if (IsGroundPassable(point + outward * travel)) return true;
+
+        Vector3 flippedOutward = WallOutward(widthAxis, -side);
+        float flippedTravel = FreeTravel(point, flippedOutward, reach + MathF.Abs(alongWidth));
+        if (IsGroundPassable(point + flippedOutward * flippedTravel))
+        {
+            outward = flippedOutward;
+            travel = flippedTravel;
+        }
+
         return true;
     }
+
+    private static Vector3 WallOutward(Vector2 widthAxis, float side) =>
+        new(widthAxis.X * side, 0f, widthAxis.Y * side);
+
+    private bool IsGroundPassable(Vector3 point) =>
+        _api.IsPointPassable(point.X, point.Z, PathingFlags.Ground);
 
     private void ShoveOutOfWall(UnitId unit, WallState wall)
     {
         if (!unit.IsValid || unit.IsDead) return;
-        if (!TryComputeWallEscape(wall, unit.Position, out Vector3 outward, out float travel)) return;
+        if (!TryPlanWallEscape(wall, unit.Position, out Vector3 outward, out float travel)) return;
 
-        _api.PushUnit(unit, unit.Position - outward, FreeTravel(unit.Position, outward, travel), 0.22f);
+        _api.PushUnit(unit, unit.Position - outward, travel, 0.22f);
         _api.SpawnExpandingBurstSphere(unit.Position, 0.9f, 9f, 0.25f, CollapseColor);
+        _api.CreateFloatingText("Jolted", unit.Position + new Vector3(0f, 2.4f, 0f), CollapseColor, 0.9f);
     }
 
     private float FreeTravel(Vector3 origin, Vector3 outward, float travel)
     {
         for (float probe = travel; probe <= travel + WallEscapeSlack; probe += WallEscapeStep)
-        {
-            Vector3 point = origin + outward * probe;
-            if (_api.IsPointPassable(point.X, point.Z, PathingFlags.Ground)) return probe;
-        }
+            if (IsGroundPassable(origin + outward * probe)) return probe;
 
         return travel;
     }
 
     private Vector3 StepOutOfWalls(Vector3 point)
     {
+        bool escaped = false;
         for (int pass = 0; pass < WallEscapePasses; pass++)
         {
             bool moved = false;
             foreach (WallState wall in _walls)
             {
                 if (wall.ExpiresAt <= _matchSeconds) continue;
-                if (!TryComputeWallEscape(wall, point, out Vector3 outward, out float travel)) continue;
+                if (!TryPlanWallEscape(wall, point, out Vector3 outward, out float travel)) continue;
 
-                point += outward * FreeTravel(point, outward, travel);
+                point += outward * travel;
                 moved = true;
             }
 
             if (!moved) break;
+            escaped = true;
         }
+
+        return escaped ? NearestOpenGround(point) : point;
+    }
+
+    private Vector3 NearestOpenGround(Vector3 point)
+    {
+        if (IsGroundPassable(point)) return point;
+
+        for (float radius = WallEscapeStep; radius <= WallEscapeSearchRadius; radius += WallEscapeStep)
+            for (int index = 0; index < WallEscapeHeadings; index++)
+            {
+                float angle = MathF.Tau * index / WallEscapeHeadings;
+                Vector3 candidate = point + new Vector3(MathF.Cos(angle), 0f, MathF.Sin(angle)) * radius;
+                if (IsGroundPassable(candidate)) return candidate;
+            }
 
         return point;
     }
@@ -689,6 +723,8 @@ public partial class MapScript
             Vector3 landing = StepOutOfWalls(state.Beacon);
             _api.TeleportUnit(state.Hero, landing);
             _api.SpawnExpandingGroundRing(landing, 2f, 6f, 0.6f, ShieldColor);
+            if (Vector3.DistanceSquared(landing, state.Beacon) > 0.0001f)
+                _api.CreateFloatingText("Recall blocked", landing + new Vector3(0f, 2.4f, 0f), ShieldColor, 1.2f);
             return;
         }
 
@@ -748,8 +784,12 @@ public partial class MapScript
 
         Vector3 self = state.Hero.Position;
         Vector3 enemyPosition = enemy.Position;
-        _api.TeleportUnit(state.Hero, StepOutOfWalls(enemyPosition));
-        _api.TeleportUnit(enemy, StepOutOfWalls(self));
+        Vector3 heroLanding = StepOutOfWalls(enemyPosition);
+        Vector3 enemyLanding = StepOutOfWalls(self);
+        _api.TeleportUnit(state.Hero, heroLanding);
+        _api.TeleportUnit(enemy, enemyLanding);
+        if (Vector3.DistanceSquared(heroLanding, enemyPosition) > 0.0001f || Vector3.DistanceSquared(enemyLanding, self) > 0.0001f)
+            _api.CreateFloatingText("Swap blocked", heroLanding + new Vector3(0f, 2.4f, 0f), ShieldColor, 1.2f);
         _api.StunUnit(enemy, 0.3f);
         float[] damage = { 40f, 60f, 80f };
         DealAbilityDamage(state, enemy, damage[level - 1]);
