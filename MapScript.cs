@@ -169,7 +169,6 @@ public partial class MapScript : IWasmModule
     private readonly Dictionary<int, int> _heroSlots = new();
     private readonly List<WallState> _walls = new();
     private readonly List<JoltedBody> _joltedBodies = new();
-    private readonly List<JoltedBody> _keptJoltedBodies = new();
     private readonly List<int> _joltedThisSweep = new();
     private int _nextWallId;
     private readonly List<PendingEffect> _pending = new();
@@ -1082,27 +1081,29 @@ public partial class MapScript : IWasmModule
 
     private void ForgetJoltedBodies()
     {
-        _keptJoltedBodies.Clear();
-        foreach (JoltedBody jolted in _joltedBodies)
+        for (int index = _joltedBodies.Count - 1; index >= 0; index--)
         {
-            if (!jolted.Unit.IsValid || jolted.Unit.IsDead) continue;
-
-            WallState? wall = null;
-            foreach (WallState candidate in _walls)
+            JoltedBody jolted = _joltedBodies[index];
+            if (!jolted.Unit.IsValid || jolted.Unit.IsDead)
             {
-                if (candidate.Id != jolted.WallId) continue;
-                wall = candidate;
-                break;
+                _joltedBodies.RemoveAt(index);
+                continue;
             }
 
-            if (wall == null || wall.ExpiresAt <= _matchSeconds) continue;
-            if (!InsideWallFootprint(wall, jolted.Unit.Position)) continue;
+            WallState? wall = WallById(jolted.WallId);
+            if (wall == null || wall.ExpiresAt <= _matchSeconds || !InsideWallFootprint(wall, jolted.Unit.Position))
+                _joltedBodies.RemoveAt(index);
+        }
+    }
 
-            _keptJoltedBodies.Add(jolted);
+    private WallState? WallById(int wallId)
+    {
+        foreach (WallState wall in _walls)
+        {
+            if (wall.Id == wallId) return wall;
         }
 
-        _joltedBodies.Clear();
-        _joltedBodies.AddRange(_keptJoltedBodies);
+        return null;
     }
 
     private struct JoltedBody
