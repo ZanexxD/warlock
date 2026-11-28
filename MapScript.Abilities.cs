@@ -47,6 +47,11 @@ public partial class MapScript
         if (abilitySlot < 0) return;
         int level = state.AbilityLevel[abilitySlot];
 
+        _api.SpawnExpandingBurstSphere(state.Hero.Position, 2.2f, 14f, 0.35f, CollapseColor);
+        _api.TriggerMeshImpulse(state.Hero, 0.5f, 0.2f, 12f);
+        _api.ShakePlayerCamera(state.Slot, 0.1f, 0.15f);
+        _api.CreateFloatingText(AbilityNameOf(id), state.Hero.Position + new Vector3(0f, 2.6f, 0f), CastColor, 1f);
+
         switch (id)
         {
             case "cinder_ash_lance":
@@ -198,7 +203,10 @@ public partial class MapScript
     private void DealAbilityDamage(WarlockPlayerState state, UnitId target, float damage)
     {
         if (!target.IsValid || target.IsDead) return;
-        _api.DealTypedDamage(state.Hero, target, damage * AbilityPower(state), "magic");
+
+        float applied = damage * AbilityPower(state);
+        _api.DealTypedDamage(state.Hero, target, applied, "magic");
+        _api.CreateFloatingText($"-{applied:0}", target.Position + new Vector3(0f, 2.4f, 0f), DamageColor, 0.9f);
     }
 
     private float KnockbackResist(WarlockPlayerState state)
@@ -610,7 +618,7 @@ public partial class MapScript
         _api.SpawnExpandingGroundRing(
             point, EmberShoveRadius, EmberShoveRadius / EmberShoveTelegraphSeconds, EmberShoveTelegraphSeconds, CollapseColor);
         DrawShoveCircle(point, EmberShoveTelegraphSeconds);
-        _api.ShowFeedbackText("Ember Shove", point);
+        _api.CreateFloatingText("Ember Shove", point + new Vector3(0f, 2.4f, 0f), CollapseColor, 1.2f);
 
         Schedule(EmberShoveTelegraphSeconds, () =>
         {
@@ -624,7 +632,7 @@ public partial class MapScript
             {
                 ApplyKnockback(enemy, origin, EmberShovePush, 1);
                 _api.TriggerMeshImpulse(enemy, 0.9f, 0.3f, 12f);
-                _api.ShowFeedbackText("Ember Shove", enemy.Position);
+                _api.CreateFloatingText("Ember Shove", enemy.Position + new Vector3(0f, 2.4f, 0f), CollapseColor, 1f);
             }
         });
     }
@@ -649,6 +657,8 @@ public partial class MapScript
 
     private static readonly Vector3 HealColor = new(0.35f, 1f, 0.45f);
     private static readonly Vector3 ShieldColor = new(0.45f, 0.7f, 1f);
+    private static readonly Vector3 CastColor = new(1f, 0.78f, 0.4f);
+    private static readonly Vector3 DamageColor = new(1f, 0.4f, 0.3f);
 
     private readonly List<PendingCast> _pendingCasts = new();
 
@@ -749,6 +759,7 @@ public partial class MapScript
         });
 
         _api.SendMessageToPlayer(state.Slot, $"{AbilityNameOf(abilityId)}: moving into range.");
+        _api.CreateFloatingText("Moving into range", state.Hero.Position + new Vector3(0f, 2.6f, 0f), CastColor, 1f);
     }
 
     private void TickPendingCasts()

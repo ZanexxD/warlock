@@ -130,6 +130,7 @@ public partial class MapScript : IWasmModule
     private const string ScoresBoardId = "warlock_scores";
 
     private static readonly Vector3 White = Vector3.One;
+    private static readonly Vector3 FeedbackColor = new(1f, 0.92f, 0.78f);
     private static readonly Vector3 CollapseColor = new(1f, 0.45f, 0.1f);
     private static readonly Vector3 CollapseHotColor = new(1f, 0.12f, 0.05f);
     private static readonly Vector3 HeatBadgeLow = new(1f, 0.85f, 0.2f);
@@ -482,7 +483,7 @@ public partial class MapScript : IWasmModule
         foreach (WarlockPlayerState state in _playerStates.Values)
         {
             if (state.Eliminated || !state.Hero.IsValid || state.Hero.IsDead) continue;
-            _api.ShowFeedbackText(message, state.Hero.Position);
+            _api.CreateFloatingText(message, state.Hero.Position + new Vector3(0f, 2.6f, 0f), FeedbackColor, 2f);
         }
     }
 
@@ -676,7 +677,7 @@ public partial class MapScript : IWasmModule
             state.AnchorActive = false;
             _api.TeleportUnit(state.Hero, state.AnchorPosition);
             _api.HealUnit(state.Hero, state.Hero.MaxHealth * 0.1f);
-            _api.ShowFeedbackText("Grave Anchor", state.AnchorPosition);
+            _api.CreateFloatingText("Grave Anchor", state.AnchorPosition + new Vector3(0f, 2.4f, 0f), HealColor, 1.2f);
             _api.SendMessageToPlayer(state.Slot, "Grave Anchor pulls you back from the lava.");
             return;
         }
@@ -687,7 +688,7 @@ public partial class MapScript : IWasmModule
             _api.TeleportUnit(state.Hero, state.LastSafe);
             _api.SetUnitHealth(state.Hero, state.Hero.MaxHealth * 0.3f);
             _api.SetUnitInvulnerable(state.Hero, false);
-            _api.ShowFeedbackText("Phoenix Ember", state.LastSafe);
+            _api.CreateFloatingText("Phoenix Ember", state.LastSafe + new Vector3(0f, 2.4f, 0f), HealColor, 1.2f);
             _api.SendMessageToPlayer(state.Slot, "Phoenix Ember returns you to safe ground.");
             return;
         }
@@ -704,7 +705,7 @@ public partial class MapScript : IWasmModule
 
             state.Heat = MathF.Min(200f, state.Heat + 18f);
             _api.DealTypedDamage(state.Hero, state.Hero, state.Hero.MaxHealth * 0.08f, "magic");
-            _api.ShowFeedbackText("Sudden death", state.Hero.Position);
+            _api.CreateFloatingText("Sudden death", state.Hero.Position + new Vector3(0f, 2.6f, 0f), CollapseHotColor, 1.5f);
         }
     }
 
@@ -717,7 +718,7 @@ public partial class MapScript : IWasmModule
         _ventPending = true;
 
         _api.SpawnExpandingGroundRing(_pendingVent, VentImpactRadius, 4f, 0.9f, CollapseColor);
-        _api.ShowFeedbackText("Vent", _pendingVent);
+        _api.CreateFloatingText("Vent", _pendingVent + new Vector3(0f, 2.4f, 0f), CollapseColor, 1.5f);
         Broadcast("A vent cracks open.");
     }
 
@@ -871,7 +872,7 @@ public partial class MapScript : IWasmModule
             _api.SetUnitHealth(victim.Hero, MathF.Max(1f, victim.Hero.MaxHealth * 0.15f));
             _api.SetUnitInvulnerable(victim.Hero, true);
             _heroesToUnfreeze.Add((victim.Slot, _matchSeconds + 2f));
-            _api.ShowFeedbackText("Last Ember", victim.LastSafe);
+            _api.CreateFloatingText("Last Ember", victim.LastSafe + new Vector3(0f, 2.4f, 0f), HealColor, 1.2f);
             _api.SendMessageToPlayer(victim.Slot, "Last Ember keeps you alive once this round.");
             return;
         }
