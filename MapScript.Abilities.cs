@@ -16,6 +16,10 @@ public partial class MapScript
     private const float AnvilCrushSeconds = 1.2f;
     private const float AnvilCrushRadius = 5f;
     private const float PushBodyRadius = 0.4f;
+    private const float WallEscapeClearance = 0.3f;
+    private const float WallEscapeSlack = 2f;
+    private const float WallEscapeStep = 0.5f;
+    private const int WallEscapePasses = 4;
 
     private void HandleSpellCast(UnitId caster, string spellId, Vector3 target)
     {
@@ -277,19 +281,12 @@ public partial class MapScript
         {
             if (wall.ExpiresAt <= _matchSeconds) continue;
 
-            float yawRadians = wall.YawDegrees * (MathF.PI / 180f);
-            float axisLengthX = MathF.Sin(yawRadians);
-            float axisLengthZ = MathF.Cos(yawRadians);
-            float axisWidthX = MathF.Cos(yawRadians);
-            float axisWidthZ = -MathF.Sin(yawRadians);
+            WallFrame(wall, out Vector2 lengthAxis, out Vector2 widthAxis);
+            Vector2 offset = new(origin.X - wall.Center.X, origin.Z - wall.Center.Z);
+            Vector2 travel = new(direction.X * distance, direction.Z * distance);
 
-            float offsetX = origin.X - wall.Center.X;
-            float offsetZ = origin.Z - wall.Center.Z;
-            float travelX = direction.X * distance;
-            float travelZ = direction.Z * distance;
-
-            if (!TryClipToRectangle(offsetX * axisLengthX + offsetZ * axisLengthZ, travelX * axisLengthX + travelZ * axisLengthZ, wall.HalfLength, out float lengthEnter, out float lengthExit)) continue;
-            if (!TryClipToRectangle(offsetX * axisWidthX + offsetZ * axisWidthZ, travelX * axisWidthX + travelZ * axisWidthZ, wall.HalfWidth, out float widthEnter, out float widthExit)) continue;
+            if (!TryClipToRectangle(Vector2.Dot(offset, lengthAxis), Vector2.Dot(travel, lengthAxis), wall.HalfLength, out float lengthEnter, out float lengthExit)) continue;
+            if (!TryClipToRectangle(Vector2.Dot(offset, widthAxis), Vector2.Dot(travel, widthAxis), wall.HalfWidth, out float widthEnter, out float widthExit)) continue;
 
             float enter = MathF.Max(lengthEnter, widthEnter);
             float exit = MathF.Min(lengthExit, widthExit);
@@ -301,6 +298,71 @@ public partial class MapScript
         }
 
         return MathF.Max(0f, nearest);
+    }
+
+    private static void WallFrame(WallState wall, out Vector2 lengthAxis, out Vector2 widthAxis)
+    {
+        float yawRadians = wall.YawDegrees * (MathF.PI / 180f);
+        lengthAxis = new Vector2(MathF.Sin(yawRadians), MathF.Cos(yawRadians));
+        widthAxis = new Vector2(MathF.Cos(yawRadians), -MathF.Sin(yawRadians));
+    }
+
+    private static bool TryComputeWallEscape(WallState wall, Vector3 point, out Vector3 outward, out float travel)
+    {
+        WallFrame(wall, out Vector2 lengthAxis, out Vector2 widthAxis);
+        Vector2 offset = new(point.X - wall.Center.X, point.Z - wall.Center.Z);
+        float alongLength = Vector2.Dot(offset, lengthAxis);
+        float alongWidth = Vector2.Dot(offset, widthAxis);
+
+        outward = default;
+        travel = 0f;
+        if (MathF.Abs(alongLength) > wall.HalfLength + PushBodyRadius) return false;
+        if (MathF.Abs(alongWidth) > wall.HalfWidth + PushBodyRadius) return false;
+
+        float side = alongWidth >= 0f ? 1f : -1f;
+        outward = new Vector3(widthAxis.X * side, 0f, widthAxis.Y * side);
+        travel = wall.HalfWidth + PushBodyRadius + WallEscapeClearance - MathF.Abs(alongWidth);
+        return true;
+    }
+
+    private void ShoveOutOfWall(UnitId unit, WallState wall)
+    {
+        if (!unit.IsValid || unit.IsDead) return;
+        if (!TryComputeWallEscape(wall, unit.Position, out Vector3 outward, out float travel)) return;
+
+        _api.PushUnit(unit, unit.Position - outward, FreeTravel(unit.Position, outward, travel), 0.22f);
+        _api.SpawnExpandingBurstSphere(unit.Position, 0.9f, 9f, 0.25f, CollapseColor);
+    }
+
+    private float FreeTravel(Vector3 origin, Vector3 outward, float travel)
+    {
+        for (float probe = travel; probe <= travel + WallEscapeSlack; probe += WallEscapeStep)
+        {
+            Vector3 point = origin + outward * probe;
+            if (_api.IsPointPassable(point.X, point.Z, PathingFlags.Ground)) return probe;
+        }
+
+        return travel;
+    }
+
+    private Vector3 StepOutOfWalls(Vector3 point)
+    {
+        for (int pass = 0; pass < WallEscapePasses; pass++)
+        {
+            bool moved = false;
+            foreach (WallState wall in _walls)
+            {
+                if (wall.ExpiresAt <= _matchSeconds) continue;
+                if (!TryComputeWallEscape(wall, point, out Vector3 outward, out float travel)) continue;
+
+                point += outward * FreeTravel(point, outward, travel);
+                moved = true;
+            }
+
+            if (!moved) break;
+        }
+
+        return point;
     }
 
     private static bool TryClipToRectangle(float start, float travel, float halfExtent, out float enter, out float exit)
@@ -503,7 +565,7 @@ public partial class MapScript
             new Vector2(edgeFar.X - perpendicular.X * halfLength, edgeFar.Z - perpendicular.Z * halfLength),
             new Vector2(edgeFar.X + perpendicular.X * halfLength, edgeFar.Z + perpendicular.Z * halfLength),
             CollapseColor, duration[level - 1], 0.25f);
-        _walls.Add(new WallState
+        WallState rampart = new WallState
         {
             Center = center,
             HalfLength = halfLength,
@@ -513,7 +575,11 @@ public partial class MapScript
             Slot = state.Slot,
             Samples = samples,
             VfxHandle = vfxHandle
-        });
+        };
+        _walls.Add(rampart);
+
+        foreach (UnitId unit in _api.GetUnitsInRadius(center, halfLength + halfWidth + PushBodyRadius))
+            ShoveOutOfWall(unit, rampart);
 
         _api.SpawnGroundShockwave(center, perpendicular, 6f, 10f, 0.6f, CollapseColor);
         _api.SpawnTargetIndicator(center, CollapseColor);
@@ -620,8 +686,9 @@ public partial class MapScript
         if (state.BeaconActive && _matchSeconds <= state.BeaconUntil)
         {
             state.BeaconActive = false;
-            _api.TeleportUnit(state.Hero, state.Beacon);
-            _api.SpawnExpandingGroundRing(state.Beacon, 2f, 6f, 0.6f, ShieldColor);
+            Vector3 landing = StepOutOfWalls(state.Beacon);
+            _api.TeleportUnit(state.Hero, landing);
+            _api.SpawnExpandingGroundRing(landing, 2f, 6f, 0.6f, ShieldColor);
             return;
         }
 
@@ -680,7 +747,9 @@ public partial class MapScript
         if (!enemy.IsValid) return;
 
         Vector3 self = state.Hero.Position;
-        _api.SwapUnitPositions(state.Hero, enemy);
+        Vector3 enemyPosition = enemy.Position;
+        _api.TeleportUnit(state.Hero, StepOutOfWalls(enemyPosition));
+        _api.TeleportUnit(enemy, StepOutOfWalls(self));
         _api.StunUnit(enemy, 0.3f);
         float[] damage = { 40f, 60f, 80f };
         DealAbilityDamage(state, enemy, damage[level - 1]);
