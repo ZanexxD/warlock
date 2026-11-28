@@ -677,9 +677,10 @@ public partial class MapScript : IWasmModule
         if (state.AnchorActive && _matchSeconds <= state.AnchorUntil)
         {
             state.AnchorActive = false;
-            _api.TeleportUnit(state.Hero, state.AnchorPosition);
+            Vector3 anchorLanding = StepOutOfWalls(state.AnchorPosition);
+            _api.TeleportUnit(state.Hero, anchorLanding);
             _api.HealUnit(state.Hero, state.Hero.MaxHealth * 0.1f);
-            _api.CreateFloatingText("Grave Anchor", state.AnchorPosition + new Vector3(0f, 2.4f, 0f), HealColor, 1.2f);
+            _api.CreateFloatingText("Grave Anchor", anchorLanding + new Vector3(0f, 2.4f, 0f), HealColor, 1.2f);
             _api.SendMessageToPlayer(state.Slot, "Grave Anchor pulls you back from the lava.");
             return;
         }
@@ -687,10 +688,11 @@ public partial class MapScript : IWasmModule
         if (state.Items[ItemPhoenixEmber] && !state.PhoenixUsed)
         {
             state.PhoenixUsed = true;
-            _api.TeleportUnit(state.Hero, state.LastSafe);
+            Vector3 phoenixLanding = StepOutOfWalls(state.LastSafe);
+            _api.TeleportUnit(state.Hero, phoenixLanding);
             _api.SetUnitHealth(state.Hero, state.Hero.MaxHealth * 0.3f);
             _api.SetUnitInvulnerable(state.Hero, false);
-            _api.CreateFloatingText("Phoenix Ember", state.LastSafe + new Vector3(0f, 2.4f, 0f), HealColor, 1.2f);
+            _api.CreateFloatingText("Phoenix Ember", phoenixLanding + new Vector3(0f, 2.4f, 0f), HealColor, 1.2f);
             _api.SendMessageToPlayer(state.Slot, "Phoenix Ember returns you to safe ground.");
             return;
         }
@@ -781,6 +783,8 @@ public partial class MapScript : IWasmModule
             UpdateHeatBadge(state);
         }
 
+        SweepStandingWalls();
+
         if (_phase == WarlockPhase.Combat)
             TickPassives(step);
 
@@ -865,7 +869,8 @@ public partial class MapScript : IWasmModule
         {
             victim.LastEmberUsed = true;
             _heroSlots.Remove(deadUnitId);
-            if (!SpawnHeroAt(victim, victim.LastSafe).IsValid)
+            Vector3 emberLanding = StepOutOfWalls(victim.LastSafe);
+            if (!SpawnHeroAt(victim, emberLanding).IsValid)
             {
                 Eliminate(victim, "was knocked out");
                 return;
@@ -874,7 +879,7 @@ public partial class MapScript : IWasmModule
             _api.SetUnitHealth(victim.Hero, MathF.Max(1f, victim.Hero.MaxHealth * 0.15f));
             _api.SetUnitInvulnerable(victim.Hero, true);
             _heroesToUnfreeze.Add((victim.Slot, _matchSeconds + 2f));
-            _api.CreateFloatingText("Last Ember", victim.LastSafe + new Vector3(0f, 2.4f, 0f), HealColor, 1.2f);
+            _api.CreateFloatingText("Last Ember", emberLanding + new Vector3(0f, 2.4f, 0f), HealColor, 1.2f);
             _api.SendMessageToPlayer(victim.Slot, "Last Ember keeps you alive once this round.");
             return;
         }
@@ -1033,6 +1038,29 @@ public partial class MapScript : IWasmModule
         }
 
         return false;
+    }
+
+    private void SweepStandingWalls()
+    {
+        foreach (WallState wall in _walls)
+        {
+            if (wall.ExpiresAt <= _matchSeconds) continue;
+
+            foreach (UnitId unit in _api.GetUnitsInRadius(wall.Center, wall.HalfLength + wall.HalfWidth + PushBodyRadius))
+            {
+                if (!unit.IsValid || unit.IsDead) continue;
+                if (!InsideWallFootprint(wall, unit.Position)) continue;
+                ShoveOutOfWall(unit, wall);
+            }
+        }
+    }
+
+    private static bool InsideWallFootprint(WallState wall, Vector3 point)
+    {
+        WallFrame(wall, out Vector2 lengthAxis, out Vector2 widthAxis);
+        Vector2 offset = new(point.X - wall.Center.X, point.Z - wall.Center.Z);
+        if (MathF.Abs(Vector2.Dot(offset, lengthAxis)) > wall.HalfLength) return false;
+        return MathF.Abs(Vector2.Dot(offset, widthAxis)) <= wall.HalfWidth;
     }
 
     private void RestoreAllWalls()
