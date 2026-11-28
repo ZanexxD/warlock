@@ -276,12 +276,12 @@ public partial class MapScript
         float[] damage = { 30f, 45f, 60f };
         float[] pull = { 6f, 7f, 8f };
         DealAbilityDamage(state, enemy, damage[level - 1]);
-        PullToward(state, enemy, state.Hero.Position, pull[level - 1]);
+        PullToward(enemy, state.Hero.Position, pull[level - 1]);
         _api.SpawnGroundShockwave(state.Hero.Position, Normalize(enemy.Position - state.Hero.Position), 12f, 18f, 0.45f, CollapseColor);
         _api.SpawnTargetIndicator(enemy.Position, CollapseColor);
     }
 
-    private void PullToward(WarlockPlayerState state, UnitId enemy, Vector3 destination, float distance)
+    private void PullToward(UnitId enemy, Vector3 destination, float distance)
     {
         // A pull towards the caster is a push away from him with a negative distance. It still stops short of a wall,
         // which is what this did before; it now draws a body travelling instead of one blinking.
@@ -427,7 +427,7 @@ public partial class MapScript
         foreach (UnitId enemy in EnemiesInRadius(state.Hero.Position, 5.5f, state.Slot))
         {
             DealAbilityDamage(state, enemy, damage[level - 1]);
-            PullToward(state, enemy, state.Hero.Position, 3f);
+            PullToward(enemy, state.Hero.Position, 3f);
             ApplySlow(enemy, 0.3f, 2f);
         }
 
