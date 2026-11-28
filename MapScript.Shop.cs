@@ -262,7 +262,7 @@ public partial class MapScript
 
             state.AbilityChoice[slot] = boughtOption;
             state.AbilityLevel[slot] = Math.Min(_reconciledLevels[boughtOption], MaxAbilityLevel);
-            state.AbilitySpent[slot] = AbilityCosts[slot] * _reconciledLevels[boughtOption];
+            state.AbilitySpent[slot] = AbilityCosts[slot] * state.AbilityLevel[slot];
             ApplyAbilityLoadout(state);
             _api.SendMessageToPlayer(
                 state.Slot,
@@ -305,12 +305,20 @@ public partial class MapScript
     {
         int chosenOption = state.PassiveChoice;
         int boughtOption = -1;
+        int extraRefund = 0;
         for (int option = 0; option < PassiveNames.Length; option++)
         {
             if (_api.GetPlayerTechLevel(state.Slot, UpgradeIdForPassive(option)) <= 0) continue;
             if (option == chosenOption) continue;
-            boughtOption = option;
-            break;
+
+            if (boughtOption < 0)
+            {
+                boughtOption = option;
+                continue;
+            }
+
+            extraRefund += PassiveCost;
+            _api.SetPlayerTechLevel(state.Slot, UpgradeIdForPassive(option), 0);
         }
 
         if (chosenOption >= 0 && _api.GetPlayerTechLevel(state.Slot, UpgradeIdForPassive(chosenOption)) == 0)
@@ -320,16 +328,23 @@ public partial class MapScript
 
         if (_phase != WarlockPhase.Forge)
         {
+            int refund = PassiveCost + extraRefund;
             _api.SetPlayerTechLevel(state.Slot, UpgradeIdForPassive(boughtOption), 0);
-            AddGold(state, PassiveCost);
-            _api.SendMessageToPlayer(state.Slot, $"The forge is closed. Refunded {PassiveCost} gold.");
+            AddGold(state, refund);
+            _api.SendMessageToPlayer(state.Slot, $"The forge is closed. Refunded {refund} gold.");
             return;
+        }
+
+        if (extraRefund > 0)
+        {
+            AddGold(state, extraRefund);
+            _api.SendMessageToPlayer(state.Slot, $"Refunded {extraRefund} gold for the extra options in slot p.");
         }
 
         if (chosenOption >= 0)
         {
             _api.SetPlayerTechLevel(state.Slot, UpgradeIdForPassive(chosenOption), 0);
-            int refund = state.PassiveSpent / 2;
+            int refund = state.PassiveSpent;
             AddGold(state, refund);
             state.PassiveSpent = 0;
             _api.SendMessageToPlayer(state.Slot, $"Sold your passive for {refund} gold.");
@@ -431,7 +446,8 @@ public partial class MapScript
         }
 
         int cost = AbilityCosts[slot];
-        if (GoldOf(state) < cost)
+        int heldAbilityGold = state.AbilityChoice[slot] >= 0 ? state.AbilitySpent[slot] : 0;
+        if (GoldOf(state) + heldAbilityGold < cost)
         {
             _api.SendMessageToPlayer(state.Slot, $"Not enough gold: {SlotAbilityNames[slot * SlotOptionCount + option]} costs {cost}.");
             return false;
@@ -526,7 +542,8 @@ public partial class MapScript
             return;
         }
 
-        if (GoldOf(state) < PassiveCost)
+        int heldPassiveGold = state.PassiveChoice >= 0 ? state.PassiveSpent : 0;
+        if (GoldOf(state) + heldPassiveGold < PassiveCost)
         {
             _api.SendMessageToPlayer(state.Slot, $"Not enough gold: {PassiveNames[option]} costs {PassiveCost}.");
             return;
@@ -535,7 +552,7 @@ public partial class MapScript
         if (state.PassiveChoice >= 0)
         {
             _api.SetPlayerTechLevel(state.Slot, UpgradeIdForPassive(state.PassiveChoice), 0);
-            AddGold(state, state.PassiveSpent / 2);
+            AddGold(state, state.PassiveSpent);
             state.PassiveSpent = 0;
         }
 
