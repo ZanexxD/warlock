@@ -587,25 +587,25 @@ public partial class MapScript
 
         _api.SetOrientedRegionPathing(center.X, center.Z, halfLength, halfWidth, wallYaw, PathingFlags.Ground, true);
 
-        float[] duration = { 3.5f, 4f, 4.5f };
-        int vfxHandle = _api.SpawnWorldVfx("warlock/rampart_wall", center, new Vector3(1.6f, 2.2f, 6.4f), wallYaw, duration[level - 1]);
+        float duration = RampartDuration(level);
+        int vfxHandle = _api.SpawnWorldVfx("warlock/rampart_wall", center, new Vector3(1.6f, 2.2f, 6.4f), wallYaw, duration);
         Vector3 edgeNear = center - direction * halfWidth;
         Vector3 edgeFar = center + direction * halfWidth;
         _api.DrawLineOnTerrain(
             new Vector2(edgeNear.X - perpendicular.X * halfLength, edgeNear.Z - perpendicular.Z * halfLength),
             new Vector2(edgeNear.X + perpendicular.X * halfLength, edgeNear.Z + perpendicular.Z * halfLength),
-            CollapseColor, duration[level - 1], 0.25f);
+            CollapseColor, duration, 0.25f);
         _api.DrawLineOnTerrain(
             new Vector2(edgeFar.X - perpendicular.X * halfLength, edgeFar.Z - perpendicular.Z * halfLength),
             new Vector2(edgeFar.X + perpendicular.X * halfLength, edgeFar.Z + perpendicular.Z * halfLength),
-            CollapseColor, duration[level - 1], 0.25f);
+            CollapseColor, duration, 0.25f);
         WallState rampart = new WallState
         {
             Center = center,
             HalfLength = halfLength,
             HalfWidth = halfWidth,
             YawDegrees = wallYaw,
-            ExpiresAt = _matchSeconds + duration[level - 1],
+            ExpiresAt = _matchSeconds + duration,
             Slot = state.Slot,
             Samples = samples,
             VfxHandle = vfxHandle
@@ -619,6 +619,13 @@ public partial class MapScript
         _api.SpawnTargetIndicator(center, CollapseColor);
         _api.SendMessageToPlayer(state.Slot, "Slag Rampart is up.");
     }
+
+    private static float RampartDuration(int level) => level switch
+    {
+        <= 1 => 5f,
+        2 => 5.5f,
+        _ => 6f
+    };
 
     private void CastCinderChain(WarlockPlayerState state, int level)
     {

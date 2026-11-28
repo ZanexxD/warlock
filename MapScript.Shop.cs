@@ -227,27 +227,41 @@ public partial class MapScript
             {
                 if (_reconciledLevels[option] <= 0) continue;
                 if (option == chosenOption) continue;
-                boughtOption = option;
-                break;
+                if (boughtOption < 0 || _reconciledLevels[option] > _reconciledLevels[boughtOption]) boughtOption = option;
             }
 
             if (chosenOption >= 0) ReconcileChosenAbility(state, slot, chosenOption);
 
             if (boughtOption < 0) continue;
 
+            int extraRefund = 0;
+            for (int option = 0; option < SlotOptionCount; option++)
+            {
+                if (option == boughtOption || option == state.AbilityChoice[slot]) continue;
+                if (_reconciledLevels[option] <= 0) continue;
+                extraRefund += _reconciledLevels[option] * AbilityCosts[slot];
+                _api.SetPlayerTechLevel(state.Slot, UpgradeIdForAbility(slot, option), 0);
+            }
+
             if (_phase != WarlockPhase.Forge)
             {
-                int refund = _reconciledLevels[boughtOption] * AbilityCosts[slot];
+                int refund = (_reconciledLevels[boughtOption] * AbilityCosts[slot]) + extraRefund;
                 _api.SetPlayerTechLevel(state.Slot, UpgradeIdForAbility(slot, boughtOption), 0);
                 AddGold(state, refund);
                 _api.SendMessageToPlayer(state.Slot, $"The forge is closed. Refunded {refund} gold.");
                 continue;
             }
 
-            if (state.AbilityChoice[slot] >= 0) ReleaseSlot(state, slot, true);
+            if (extraRefund > 0)
+            {
+                AddGold(state, extraRefund);
+                _api.SendMessageToPlayer(state.Slot, $"Refunded {extraRefund} gold for the extra options in slot {SlotKey(slot)}.");
+            }
+
+            if (state.AbilityChoice[slot] >= 0) ReleaseSlot(state, slot, true, true);
 
             state.AbilityChoice[slot] = boughtOption;
-            state.AbilityLevel[slot] = _reconciledLevels[boughtOption];
+            state.AbilityLevel[slot] = Math.Min(_reconciledLevels[boughtOption], MaxAbilityLevel);
             state.AbilitySpent[slot] = AbilityCosts[slot] * _reconciledLevels[boughtOption];
             ApplyAbilityLoadout(state);
             _api.SendMessageToPlayer(
@@ -258,7 +272,10 @@ public partial class MapScript
 
     private void ReconcileChosenAbility(WarlockPlayerState state, int slot, int chosenOption)
     {
-        int engineLevel = _reconciledLevels[chosenOption];
+        int engineLevel = Math.Min(_reconciledLevels[chosenOption], MaxAbilityLevel);
+        if (_reconciledLevels[chosenOption] > MaxAbilityLevel)
+            _api.SetPlayerTechLevel(state.Slot, UpgradeIdForAbility(slot, chosenOption), MaxAbilityLevel);
+
         if (engineLevel == 0)
         {
             _api.SetPlayerTechLevel(state.Slot, UpgradeIdForAbility(slot, chosenOption), state.AbilityLevel[slot]);
@@ -420,7 +437,7 @@ public partial class MapScript
             return false;
         }
 
-        if (state.AbilityChoice[slot] >= 0) ReleaseSlot(state, slot, true);
+        if (state.AbilityChoice[slot] >= 0) ReleaseSlot(state, slot, true, true);
 
         AddGold(state, -cost);
         _api.SetPlayerTechLevel(state.Slot, UpgradeIdForAbility(slot, option), 1);
@@ -639,7 +656,7 @@ public partial class MapScript
         ApplyAbilityLoadout(state);
     }
 
-    private void ReleaseSlot(WarlockPlayerState state, int slot, bool refund)
+    private void ReleaseSlot(WarlockPlayerState state, int slot, bool refund, bool fullRefund = false)
     {
         int choice = state.AbilityChoice[slot];
 
@@ -648,7 +665,7 @@ public partial class MapScript
 
         if (refund && state.AbilitySpent[slot] > 0)
         {
-            int refundGold = state.AbilitySpent[slot] / 2;
+            int refundGold = fullRefund ? state.AbilitySpent[slot] : state.AbilitySpent[slot] / 2;
             AddGold(state, refundGold);
             _api.SendMessageToPlayer(state.Slot, $"Sold slot {SlotKey(slot)} for {refundGold} gold.");
         }

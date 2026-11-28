@@ -284,6 +284,8 @@ public partial class MapScript : IWasmModule
         _api.SetUnitBarVisibility(true, true, true);
         _api.SetUnitFacing(hero, _arenaCenter);
         ApplyAbilityLoadout(state);
+        for (int index = 0; index < ItemIdsInOrder.Length; index++)
+            if (state.Items[index]) hero.AddItem(ItemIdsInOrder[index], 1);
         ApplyHeroStats(state.Slot, true);
         _api.SetUnitMana(hero, hero.MaxMana);
         return hero;
@@ -1006,13 +1008,31 @@ public partial class MapScript : IWasmModule
             _api.DestroyWorldVfx(wall.VfxHandle);
             _walls.RemoveAt(i);
 
+            foreach (WallState standing in _walls)
+                _api.SetOrientedRegionPathing(standing.Center.X, standing.Center.Z, standing.HalfLength, standing.HalfWidth, standing.YawDegrees, PathingFlags.Ground, true);
+
             foreach (Vector3 sample in wall.Samples)
             {
                 if (_api.IsPointPassable(sample.X, sample.Z, PathingFlags.Ground)) continue;
+                if (CoveredByStandingWall(sample)) continue;
                 _api.BroadcastMessage($"Warlock: wall restore at ({sample.X:0.#}, {sample.Z:0.#}) did not reopen the ground.");
                 throw new InvalidOperationException("Warlock wall restoration failed to reopen passable ground.");
             }
         }
+    }
+
+    private bool CoveredByStandingWall(Vector3 point)
+    {
+        foreach (WallState wall in _walls)
+        {
+            WallFrame(wall, out Vector2 lengthAxis, out Vector2 widthAxis);
+            Vector2 offset = new(point.X - wall.Center.X, point.Z - wall.Center.Z);
+            if (MathF.Abs(Vector2.Dot(offset, lengthAxis)) > wall.HalfLength) continue;
+            if (MathF.Abs(Vector2.Dot(offset, widthAxis)) > wall.HalfWidth) continue;
+            return true;
+        }
+
+        return false;
     }
 
     private void RestoreAllWalls()
