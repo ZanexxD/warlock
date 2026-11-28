@@ -24,6 +24,7 @@ public sealed class WallState
     public float ExpiresAt;
     public int Slot;
     public Vector3[] Samples = Array.Empty<Vector3>();
+    public int VfxHandle;
 }
 
 public sealed class PendingEffect
@@ -192,7 +193,7 @@ public partial class MapScript : IWasmModule
 
         StartForge(1);
 
-        _api.BroadcastMessage("Warlock: five rounds, three crowns. Select a pedestal at your forge to buy, then knock your rivals into the lava.");
+        _api.BroadcastMessage("Warlock: five rounds, three crowns. The lava ring closes each round and a Slag Rampart raises a wall you can walk around. Select a pedestal at your forge to buy, then knock your rivals into the lava.");
     }
 
     public void Update(IGameAPI api, float delta)
@@ -535,7 +536,6 @@ public partial class MapScript : IWasmModule
 
             float damage = state.Hero.MaxHealth * fraction * damageScale;
             _api.DealTypedDamage(state.Hero, state.Hero, damage, "magic");
-            _api.TriggerMeshImpulse(state.Hero, 0.5f, 0.2f, 10f);
             _api.ShakePlayerCamera(state.Slot, 0.15f, 0.2f);
 
             if (!state.OutsideRing || _matchSeconds >= state.NextRingWarningAt)
@@ -1003,6 +1003,7 @@ public partial class MapScript : IWasmModule
             if (_matchSeconds < wall.ExpiresAt) continue;
 
             _api.SetRegionPathing(wall.MinX, wall.MinZ, wall.MaxX, wall.MaxZ, PathingFlags.Ground, false);
+            _api.DestroyWorldVfx(wall.VfxHandle);
             _walls.RemoveAt(i);
 
             foreach (Vector3 sample in wall.Samples)
@@ -1017,7 +1018,10 @@ public partial class MapScript : IWasmModule
     private void RestoreAllWalls()
     {
         foreach (WallState wall in _walls)
+        {
             _api.SetRegionPathing(wall.MinX, wall.MinZ, wall.MaxX, wall.MaxZ, PathingFlags.Ground, false);
+            _api.DestroyWorldVfx(wall.VfxHandle);
+        }
 
         _walls.Clear();
     }

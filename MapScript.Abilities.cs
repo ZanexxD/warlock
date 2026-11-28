@@ -48,7 +48,6 @@ public partial class MapScript
         int level = state.AbilityLevel[abilitySlot];
 
         _api.SpawnExpandingBurstSphere(state.Hero.Position, 2.2f, 14f, 0.35f, CollapseColor);
-        _api.TriggerMeshImpulse(state.Hero, 0.5f, 0.2f, 12f);
         _api.ShakePlayerCamera(state.Slot, 0.1f, 0.15f);
         _api.CreateFloatingText(AbilityNameOf(id), state.Hero.Position + new Vector3(0f, 2.6f, 0f), CastColor, 1f);
 
@@ -206,7 +205,8 @@ public partial class MapScript
 
         float applied = damage * AbilityPower(state);
         _api.DealTypedDamage(state.Hero, target, applied, "magic");
-        _api.CreateFloatingText($"-{applied:0}", target.Position + new Vector3(0f, 2.4f, 0f), DamageColor, 0.9f);
+        // The engine draws the hit that lands: a flash on the body, a spark where it struck and the number over it.
+        // The map printing its own number as well is how every fight ended up with two of them, one of them stale.
     }
 
     private float KnockbackResist(WarlockPlayerState state)
@@ -239,7 +239,9 @@ public partial class MapScript
 
         state.Heat = MathF.Min(200f, state.Heat + 10f);
         Vector3 destination = target.Position + direction * distance;
-        _api.TeleportUnit(target, destination);
+        // A push that lands on the spot in one tick reads as the unit blinking across the arena. The engine now carries
+        // the body over the ground the same distance, so the hit that caused it is seen to happen.
+        _api.PushUnit(target, from, distance, 0.28f);
         _api.SetUnitFacing(target, target.Position - direction);
     }
 
@@ -257,11 +259,14 @@ public partial class MapScript
         if (!enemy.IsValid) return;
         float[] damage = { 45f, 65f, 85f };
         float[] push = { 4f, 5f, 6f };
+        // The band shows where the lance will go before it goes, and the lance itself is seen to fly: a player who can
+        // read both can step out of the way.
+        _api.DrawCastTelegraph(CastTelegraphShape.Line, state.Hero.Position, enemy.Position, 1.8f, 0.3f, CollapseColor);
+        _api.SpawnProjectile("fire_lance", state.Hero.Position + new Vector3(0f, 1.2f, 0f), enemy.Position + new Vector3(0f, 1.2f, 0f), 34f);
         DealAbilityDamage(state, enemy, damage[level - 1]);
         ApplyKnockback(enemy, state.Hero.Position, push[level - 1], level);
         _api.SpawnGroundShockwave(state.Hero.Position, Normalize(enemy.Position - state.Hero.Position), 12f, 18f, 0.45f, CollapseColor);
         _api.SpawnTargetIndicator(enemy.Position, CollapseColor);
-        _api.TriggerMeshImpulse(enemy, 0.8f, 0.3f, 12f);
     }
 
     private void CastHookOfSlag(WarlockPlayerState state, Vector3 target, int level)
@@ -274,22 +279,13 @@ public partial class MapScript
         PullToward(state, enemy, state.Hero.Position, pull[level - 1]);
         _api.SpawnGroundShockwave(state.Hero.Position, Normalize(enemy.Position - state.Hero.Position), 12f, 18f, 0.45f, CollapseColor);
         _api.SpawnTargetIndicator(enemy.Position, CollapseColor);
-        _api.TriggerMeshImpulse(enemy, 0.8f, 0.3f, 12f);
     }
 
     private void PullToward(WarlockPlayerState state, UnitId enemy, Vector3 destination, float distance)
     {
-        Vector3 direction = Normalize(destination - enemy.Position);
-        Vector3 step = direction * distance;
-        Vector3 point = enemy.Position;
-        for (int sample = 1; sample <= 6; sample++)
-        {
-            Vector3 candidate = enemy.Position + step * (sample / 6f);
-            if (!_api.IsPointPassable(candidate.X, candidate.Z, PathingFlags.Ground)) break;
-            point = candidate;
-        }
-
-        _api.TeleportUnit(enemy, point);
+        // A pull towards the caster is a push away from him with a negative distance. It still stops short of a wall,
+        // which is what this did before; it now draws a body travelling instead of one blinking.
+        _api.PushUnit(enemy, destination, -distance, 0.3f, PushPathMode.StopAtObstacle);
     }
 
     private void CastEmberstep(WarlockPlayerState state, Vector3 target, int level)
@@ -404,6 +400,10 @@ public partial class MapScript
 
         _api.SetRegionPathing(minX, minZ, maxX, maxZ, PathingFlags.Ground, true);
         float[] duration = { 3.5f, 4f, 4.5f };
+        // The wall that blocks movement was invisible: only the ground it closed was real. It is raised as an effect
+        // that stands in the world for as long as the ground stays closed, so a player sees what they must walk around.
+        float wallYaw = MathF.Atan2(perpendicular.X, perpendicular.Z) * (180f / MathF.PI);
+        int vfxHandle = _api.SpawnWorldVfx("warlock/rampart_wall", center, new Vector3(1.6f, 2.2f, 6.4f), wallYaw, duration[level - 1]);
         _walls.Add(new WallState
         {
             MinX = minX,
@@ -412,7 +412,8 @@ public partial class MapScript
             MaxZ = maxZ,
             ExpiresAt = _matchSeconds + duration[level - 1],
             Slot = state.Slot,
-            Samples = samples
+            Samples = samples,
+            VfxHandle = vfxHandle
         });
 
         _api.SpawnGroundShockwave(center, perpendicular, 6f, 10f, 0.6f, CollapseColor);
@@ -505,7 +506,6 @@ public partial class MapScript
         ApplySlow(enemy, 0.4f, 2.5f);
         _api.SpawnGroundShockwave(state.Hero.Position, Normalize(enemy.Position - state.Hero.Position), 10f, 16f, 0.45f, CollapseColor);
         _api.SpawnTargetIndicator(enemy.Position, CollapseColor);
-        _api.TriggerMeshImpulse(enemy, 0.7f, 0.3f, 12f);
     }
 
     private void CastEmberRecall(WarlockPlayerState state)
@@ -631,8 +631,6 @@ public partial class MapScript
             foreach (UnitId enemy in EnemiesInRadius(point, EmberShoveRadius, slot))
             {
                 ApplyKnockback(enemy, origin, EmberShovePush, 1);
-                _api.TriggerMeshImpulse(enemy, 0.9f, 0.3f, 12f);
-                _api.CreateFloatingText("Ember Shove", enemy.Position + new Vector3(0f, 2.4f, 0f), CollapseColor, 1f);
             }
         });
     }
