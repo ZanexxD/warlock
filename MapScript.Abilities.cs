@@ -601,6 +601,7 @@ public partial class MapScript
             CollapseColor, duration, 0.25f);
         WallState rampart = new WallState
         {
+            Id = ++_nextWallId,
             Center = center,
             HalfLength = halfLength,
             HalfWidth = halfWidth,
