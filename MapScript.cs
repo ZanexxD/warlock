@@ -17,7 +17,6 @@ public enum WarlockPhase
 
 public sealed class WallState
 {
-    public int Id;
     public Vector3 Center;
     public float HalfLength;
     public float HalfWidth;
@@ -170,7 +169,6 @@ public partial class MapScript : IWasmModule
     private readonly List<WallState> _walls = new();
     private readonly List<JoltedBody> _joltedBodies = new();
     private readonly List<int> _joltedThisSweep = new();
-    private int _nextWallId;
     private readonly List<PendingEffect> _pending = new();
 
     private WarlockPlayerState? StateOf(int slot) =>
@@ -1057,22 +1055,28 @@ public partial class MapScript : IWasmModule
                 if (!unit.IsValid || unit.IsDead) continue;
                 if (!InsideWallFootprint(wall, unit.Position)) continue;
                 if (_joltedThisSweep.Contains(unit.UniqueId)) continue;
-                if (WasJoltedOutOfWall(unit, wall)) continue;
-
-                ShoveOutOfWall(unit, wall);
-                _joltedThisSweep.Add(unit.UniqueId);
-                _joltedBodies.Add(new JoltedBody { Unit = unit, WallId = wall.Id });
+                if (JoltBody(unit, wall)) _joltedThisSweep.Add(unit.UniqueId);
             }
         }
 
         ForgetJoltedBodies();
     }
 
+    private bool JoltBody(UnitId unit, WallState wall)
+    {
+        if (!unit.IsValid || unit.IsDead) return false;
+        if (WasJoltedOutOfWall(unit, wall)) return false;
+        if (!ShoveOutOfWall(unit, wall)) return false;
+
+        _joltedBodies.Add(new JoltedBody { Unit = unit, Wall = wall });
+        return true;
+    }
+
     private bool WasJoltedOutOfWall(UnitId unit, WallState wall)
     {
         foreach (JoltedBody jolted in _joltedBodies)
         {
-            if (jolted.WallId != wall.Id) continue;
+            if (jolted.Wall != wall) continue;
             if (jolted.Unit.UniqueId == unit.UniqueId) return true;
         }
 
@@ -1090,26 +1094,16 @@ public partial class MapScript : IWasmModule
                 continue;
             }
 
-            WallState? wall = WallById(jolted.WallId);
-            if (wall == null || wall.ExpiresAt <= _matchSeconds || !InsideWallFootprint(wall, jolted.Unit.Position))
+            WallState? wall = jolted.Wall;
+            if (wall == null || wall.ExpiresAt <= _matchSeconds || !_walls.Contains(wall) || !InsideWallFootprint(wall, jolted.Unit.Position))
                 _joltedBodies.RemoveAt(index);
         }
-    }
-
-    private WallState? WallById(int wallId)
-    {
-        foreach (WallState wall in _walls)
-        {
-            if (wall.Id == wallId) return wall;
-        }
-
-        return null;
     }
 
     private struct JoltedBody
     {
         public UnitId Unit;
-        public int WallId;
+        public WallState? Wall;
     }
 
     private static bool InsideWallFootprint(WallState wall, Vector3 point)

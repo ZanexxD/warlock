@@ -344,14 +344,15 @@ public partial class MapScript
     private bool IsGroundPassable(Vector3 point) =>
         _api.IsPointPassable(point.X, point.Z, PathingFlags.Ground);
 
-    private void ShoveOutOfWall(UnitId unit, WallState wall)
+    private bool ShoveOutOfWall(UnitId unit, WallState wall)
     {
-        if (!unit.IsValid || unit.IsDead) return;
-        if (!TryPlanWallEscape(wall, unit.Position, out Vector3 outward, out float travel)) return;
+        if (!unit.IsValid || unit.IsDead) return false;
+        if (!TryPlanWallEscape(wall, unit.Position, out Vector3 outward, out float travel)) return false;
 
         _api.PushUnit(unit, unit.Position - outward, travel, 0.22f);
         _api.SpawnExpandingBurstSphere(unit.Position, 0.9f, 9f, 0.25f, CollapseColor);
         _api.CreateFloatingText("Jolted", unit.Position + new Vector3(0f, 2.4f, 0f), CollapseColor, 0.9f);
+        return true;
     }
 
     private float FreeTravel(Vector3 origin, Vector3 outward, float travel)
@@ -601,7 +602,6 @@ public partial class MapScript
             CollapseColor, duration, 0.25f);
         WallState rampart = new WallState
         {
-            Id = ++_nextWallId,
             Center = center,
             HalfLength = halfLength,
             HalfWidth = halfWidth,
@@ -614,7 +614,7 @@ public partial class MapScript
         _walls.Add(rampart);
 
         foreach (UnitId unit in _api.GetUnitsInRadius(center, halfLength + halfWidth + PushBodyRadius))
-            ShoveOutOfWall(unit, rampart);
+            JoltBody(unit, rampart);
 
         _api.SpawnGroundShockwave(center, perpendicular, 6f, 10f, 0.6f, CollapseColor);
         _api.SpawnTargetIndicator(center, CollapseColor);
