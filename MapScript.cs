@@ -47,6 +47,8 @@ public sealed class WarlockPlayerState
     public int Kills;
     public Vector3 LastSafe;
     public float NextCollapseFeedbackAt;
+    public float NextRingWarningAt;
+    public bool OutsideRing;
     public readonly int[] AbilityChoice = { -1, -1, -1, -1 };
     public readonly int[] AbilityLevel = { 1, 1, 1, 1 };
     public readonly int[] AbilitySpent = new int[4];
@@ -110,10 +112,15 @@ public partial class MapScript : IWasmModule
     private const float ForgeWarningFifteen = 15f;
     private const float ForgeWarningFive = 5f;
     private const float CollapseStartSeconds = 18f;
-    private const float CollapseEndSeconds = 48f;
+    private const float CollapseEndSeconds = 70f;
+    private const float CollapseWarningSeconds = 3f;
     private const float CollapseFinalRadius = 24f;
-    private const float CollapseDamageFraction = 0.015f;
-    private const float CollapseKnockbackForce = 2.5f;
+    private const float CollapseDamageFractionBase = 0.012f;
+    private const float CollapseDamageFractionGrowth = 0.030f;
+    private const float CollapseFeedbackSeconds = 1f;
+    private const float CollapseWarningRepeatSeconds = 3f;
+    private const float CollapseRingWidthMin = 0.35f;
+    private const float CollapseRingWidthMax = 0.9f;
     private const int CollapseRayCount = 16;
     private const float CollapseSampleStep = 0.5f;
     private const float CollapseMaximumRadius = 60f;
@@ -124,6 +131,7 @@ public partial class MapScript : IWasmModule
 
     private static readonly Vector3 White = Vector3.One;
     private static readonly Vector3 CollapseColor = new(1f, 0.45f, 0.1f);
+    private static readonly Vector3 CollapseHotColor = new(1f, 0.12f, 0.05f);
     private static readonly Vector3 HeatBadgeLow = new(1f, 0.85f, 0.2f);
     private static readonly Vector3 HeatBadgeHigh = new(1f, 0.18f, 0.08f);
 
@@ -148,6 +156,7 @@ public partial class MapScript : IWasmModule
     private float _collapseStartRadius = CollapseFinalRadius;
     private float _collapseRadius = CollapseFinalRadius;
     private bool _collapseAnnounced;
+    private bool _collapseWarned;
     private float _nextCollapseTickAt;
     private float _nextCollapseVisualAt;
     private int _forgeWarningMask;
@@ -302,6 +311,7 @@ public partial class MapScript : IWasmModule
         _forgeWarningMask = 0;
         _collapseRadius = _collapseStartRadius;
         _collapseAnnounced = false;
+        _collapseWarned = false;
         _nextCollapseTickAt = 0f;
         _nextCollapseVisualAt = 0f;
         _api.StartCountdownTimer(_forgeClock, "BUY PHASE");
@@ -313,6 +323,8 @@ public partial class MapScript : IWasmModule
             state.Heat = 0f;
             state.DamageDealt = 0f;
             state.NextCollapseFeedbackAt = 0f;
+            state.NextRingWarningAt = 0f;
+            state.OutsideRing = false;
             state.AnchorActive = false;
             state.BeaconActive = false;
             state.VeilUntil = 0f;
@@ -359,6 +371,7 @@ public partial class MapScript : IWasmModule
         _nextVentAt = _matchSeconds + 8f;
         _collapseRadius = _collapseStartRadius;
         _collapseAnnounced = false;
+        _collapseWarned = false;
         _nextCollapseTickAt = 0f;
         _nextCollapseVisualAt = 0f;
         _api.StopCountdownTimer();
@@ -475,7 +488,11 @@ public partial class MapScript : IWasmModule
 
     private void TickCollapse()
     {
-        if (_combatClock < CollapseStartSeconds) return;
+        if (_combatClock < CollapseStartSeconds)
+        {
+            WarnCollapse();
+            return;
+        }
 
         float progress = Math.Clamp(
             (_combatClock - CollapseStartSeconds) / (CollapseEndSeconds - CollapseStartSeconds), 0f, 1f);
@@ -484,50 +501,76 @@ public partial class MapScript : IWasmModule
         if (!_collapseAnnounced)
         {
             _collapseAnnounced = true;
-            Broadcast("The ring is collapsing. Get to the center.");
+            Broadcast("The ring is closing. Outside it burns.");
             _api.SpawnExpandingGroundRing(_arenaCenter, _collapseStartRadius, 12f, 1.4f, CollapseColor);
         }
 
         if (_matchSeconds >= _nextCollapseVisualAt)
         {
             _nextCollapseVisualAt = _matchSeconds + CollapseVisualSeconds;
-            DrawCollapseRing();
+            DrawCollapseRing(progress);
         }
 
         if (_matchSeconds < _nextCollapseTickAt) return;
         _nextCollapseTickAt = _matchSeconds + CollapseTickSeconds;
 
+        float fraction = CollapseDamageFractionBase + CollapseDamageFractionGrowth * progress;
         float damageScale = 1f + 0.1f * (_round - 1);
         foreach (WarlockPlayerState state in _playerStates.Values)
         {
-            if (state.Eliminated || !state.Hero.IsValid || state.Hero.IsDead) continue;
+            if (state.Eliminated || !state.Hero.IsValid || state.Hero.IsDead)
+            {
+                state.OutsideRing = false;
+                continue;
+            }
 
             Vector3 offset = state.Hero.Position - _arenaCenter;
             offset.Y = 0f;
-            float distance = offset.Length();
-            if (distance <= _collapseRadius) continue;
-
-            Vector3 outward = distance < 0.001f ? new Vector3(1f, 0f, 0f) : offset / distance;
-            float step = MathF.Min(CollapseKnockbackForce, MathF.Max(0f, distance - 4f));
-            if (step > 0f)
+            if (offset.Length() <= _collapseRadius)
             {
-                Vector3 destination = state.Hero.Position - outward * step;
-                if (!IsOverLava(destination) && InsideArena(destination))
-                    _api.TeleportUnit(state.Hero, destination);
+                state.OutsideRing = false;
+                continue;
             }
 
-            _api.DealTypedDamage(state.Hero, state.Hero, state.Hero.MaxHealth * CollapseDamageFraction * damageScale, "magic");
+            float damage = state.Hero.MaxHealth * fraction * damageScale;
+            _api.DealTypedDamage(state.Hero, state.Hero, damage, "magic");
+            _api.TriggerMeshImpulse(state.Hero, 0.5f, 0.2f, 10f);
+            _api.ShakePlayerCamera(state.Slot, 0.15f, 0.2f);
 
-            if (_matchSeconds >= state.NextCollapseFeedbackAt)
+            if (!state.OutsideRing || _matchSeconds >= state.NextRingWarningAt)
             {
-                state.NextCollapseFeedbackAt = _matchSeconds + 2f;
-                _api.ShowFeedbackText("Collapsing ring", state.Hero.Position);
+                state.OutsideRing = true;
+                state.NextRingWarningAt = _matchSeconds + CollapseWarningRepeatSeconds;
+                _api.PlayPlayerWarningSound(state.Slot);
             }
+
+            if (_matchSeconds < state.NextCollapseFeedbackAt) continue;
+            state.NextCollapseFeedbackAt = _matchSeconds + CollapseFeedbackSeconds;
+            _api.CreateFloatingText($"-{damage:0}", state.Hero.Position, CollapseHotColor, 1f);
         }
     }
 
-    private void DrawCollapseRing()
+    private void WarnCollapse()
     {
+        if (_collapseWarned) return;
+        if (_combatClock < CollapseStartSeconds - CollapseWarningSeconds) return;
+
+        _collapseWarned = true;
+        Broadcast($"The ring closes in {CollapseWarningSeconds:0} seconds.");
+
+        foreach (WarlockPlayerState state in _playerStates.Values)
+        {
+            if (state.Eliminated || !state.Hero.IsValid || state.Hero.IsDead) continue;
+            _api.PlayPlayerWarningSound(state.Slot);
+            _api.CreateFloatingText("Ring closes in 3s", state.Hero.Position, CollapseColor, 1.5f);
+        }
+    }
+
+    private void DrawCollapseRing(float progress)
+    {
+        float width = CollapseRingWidthMin + (CollapseRingWidthMax - CollapseRingWidthMin) * progress;
+        Vector3 color = Vector3.Lerp(CollapseColor, CollapseHotColor, progress);
+
         for (int index = 0; index < CollapseRayCount; index++)
         {
             float startAngle = MathF.Tau * index / CollapseRayCount;
@@ -538,7 +581,7 @@ public partial class MapScript : IWasmModule
             Vector2 end = new(
                 _arenaCenter.X + MathF.Cos(endAngle) * _collapseRadius,
                 _arenaCenter.Z + MathF.Sin(endAngle) * _collapseRadius);
-            _api.DrawLineOnTerrain(start, end, CollapseColor, 1.2f, 0.35f);
+            _api.DrawLineOnTerrain(start, end, color, 1.2f, width);
         }
     }
 
