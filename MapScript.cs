@@ -17,10 +17,10 @@ public enum WarlockPhase
 
 public sealed class WallState
 {
-    public float MinX;
-    public float MinZ;
-    public float MaxX;
-    public float MaxZ;
+    public Vector3 Center;
+    public float HalfLength;
+    public float HalfWidth;
+    public float YawDegrees;
     public float ExpiresAt;
     public int Slot;
     public Vector3[] Samples = Array.Empty<Vector3>();
@@ -733,7 +733,7 @@ public partial class MapScript : IWasmModule
             if (Vector3.Distance(state.Hero.Position, vent) > VentImpactRadius) continue;
 
             state.Heat = MathF.Min(200f, state.Heat + 20f);
-            ApplyKnockback(state.Hero, vent, 8f, 1);
+            ApplyKnockback(null, state.Hero, vent, 8f, 1);
             _api.SendMessageToPlayer(state.Slot, "A vent erupts under you.");
         }
 
@@ -1002,7 +1002,7 @@ public partial class MapScript : IWasmModule
             WallState wall = _walls[i];
             if (_matchSeconds < wall.ExpiresAt) continue;
 
-            _api.SetRegionPathing(wall.MinX, wall.MinZ, wall.MaxX, wall.MaxZ, PathingFlags.Ground, false);
+            _api.SetOrientedRegionPathing(wall.Center.X, wall.Center.Z, wall.HalfLength, wall.HalfWidth, wall.YawDegrees, PathingFlags.Ground, false);
             _api.DestroyWorldVfx(wall.VfxHandle);
             _walls.RemoveAt(i);
 
@@ -1019,7 +1019,7 @@ public partial class MapScript : IWasmModule
     {
         foreach (WallState wall in _walls)
         {
-            _api.SetRegionPathing(wall.MinX, wall.MinZ, wall.MaxX, wall.MaxZ, PathingFlags.Ground, false);
+            _api.SetOrientedRegionPathing(wall.Center.X, wall.Center.Z, wall.HalfLength, wall.HalfWidth, wall.YawDegrees, PathingFlags.Ground, false);
             _api.DestroyWorldVfx(wall.VfxHandle);
         }
 

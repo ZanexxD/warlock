@@ -8,6 +8,15 @@ using Realm.MapAPI;
 
 public partial class MapScript
 {
+    private const float AshLanceTelegraphSeconds = 0.4f;
+    private const float HookTelegraphSeconds = 0.35f;
+    private const float BrandTelegraphSeconds = 0.25f;
+    private const float SlagTideTelegraphSeconds = 0.6f;
+    private const float SlagTideRadius = 9f;
+    private const float AnvilCrushSeconds = 1.2f;
+    private const float AnvilCrushRadius = 5f;
+    private const float PushBodyRadius = 0.4f;
+
     private void HandleSpellCast(UnitId caster, string spellId, Vector3 target)
     {
         if (_phase != WarlockPhase.Combat) return;
@@ -219,7 +228,7 @@ public partial class MapScript
         return Math.Clamp(resist, 0f, 0.7f);
     }
 
-    private void ApplyKnockback(UnitId target, Vector3 from, float basePush, int level)
+    private void ApplyKnockback(WarlockPlayerState? caster, UnitId target, Vector3 from, float basePush, int level)
     {
         WarlockPlayerState? state = StateOfUnit(target.UniqueId);
         if (state == null || state.Eliminated) return;
@@ -238,11 +247,77 @@ public partial class MapScript
         float distance = basePush * heatFactor * (1f - KnockbackResist(state)) * levelFactor;
 
         state.Heat = MathF.Min(200f, state.Heat + 10f);
-        Vector3 destination = target.Position + direction * distance;
-        // A push that lands on the spot in one tick reads as the unit blinking across the arena. The engine now carries
-        // the body over the ground the same distance, so the hit that caused it is seen to happen.
-        _api.PushUnit(target, from, distance, 0.28f);
+
+        // Only a rampart shortens a push. Nothing else does, so a knock into the lava ring still carries a body over the
+        // edge, and a shove that ends against a wall is the one that lands harder.
+        float travelled = DistanceBeforeWall(target.Position, direction, distance);
+        bool slammed = travelled < distance - 0.05f;
+        Vector3 destination = target.Position + direction * travelled;
+        Vector3 pushColor = Vector3.Lerp(CollapseColor, CollapseHotColor, MathF.Min(1f, state.Heat / 200f));
+
+        _api.PushUnit(target, from, travelled, 0.28f);
         _api.SetUnitFacing(target, target.Position - direction);
+
+        if (travelled > 1.5f)
+            _api.SpawnExpandingBurstSphere(destination, 0.9f, 8f, 0.25f, pushColor);
+
+        if (!slammed) return;
+
+        _api.SpawnExpandingBurstSphere(destination, 1.4f, 11f, 0.35f, CollapseHotColor);
+        _api.CreateFloatingText("Slam", destination + new Vector3(0f, 2.4f, 0f), CollapseHotColor, 0.8f);
+        if (caster != null) DealAbilityDamage(caster, target, SlamDamage(level));
+    }
+
+    private static float SlamDamage(int level) => 8f + 4f * (Math.Max(level, 1) - 1);
+
+    private float DistanceBeforeWall(Vector3 origin, Vector3 direction, float distance)
+    {
+        float nearest = distance;
+        foreach (WallState wall in _walls)
+        {
+            if (wall.ExpiresAt <= _matchSeconds) continue;
+
+            float yawRadians = wall.YawDegrees * (MathF.PI / 180f);
+            float axisLengthX = MathF.Sin(yawRadians);
+            float axisLengthZ = MathF.Cos(yawRadians);
+            float axisWidthX = MathF.Cos(yawRadians);
+            float axisWidthZ = -MathF.Sin(yawRadians);
+
+            float offsetX = origin.X - wall.Center.X;
+            float offsetZ = origin.Z - wall.Center.Z;
+            float travelX = direction.X * distance;
+            float travelZ = direction.Z * distance;
+
+            if (!TryClipToRectangle(offsetX * axisLengthX + offsetZ * axisLengthZ, travelX * axisLengthX + travelZ * axisLengthZ, wall.HalfLength, out float lengthEnter, out float lengthExit)) continue;
+            if (!TryClipToRectangle(offsetX * axisWidthX + offsetZ * axisWidthZ, travelX * axisWidthX + travelZ * axisWidthZ, wall.HalfWidth, out float widthEnter, out float widthExit)) continue;
+
+            float enter = MathF.Max(lengthEnter, widthEnter);
+            float exit = MathF.Min(lengthExit, widthExit);
+            if (enter > exit) continue;
+            if (enter <= 0f) continue;
+
+            float allowed = enter * distance - PushBodyRadius;
+            if (allowed < nearest) nearest = allowed;
+        }
+
+        return MathF.Max(0f, nearest);
+    }
+
+    private static bool TryClipToRectangle(float start, float travel, float halfExtent, out float enter, out float exit)
+    {
+        if (MathF.Abs(travel) < 0.0001f)
+        {
+            bool inside = MathF.Abs(start) <= halfExtent;
+            enter = inside ? float.NegativeInfinity : float.PositiveInfinity;
+            exit = inside ? float.PositiveInfinity : float.NegativeInfinity;
+            return inside;
+        }
+
+        float first = (-halfExtent - start) / travel;
+        float second = (halfExtent - start) / travel;
+        enter = MathF.Min(first, second);
+        exit = MathF.Max(first, second);
+        return true;
     }
 
     private void ApplySlow(UnitId target, float percent, float duration)
@@ -257,28 +332,45 @@ public partial class MapScript
     {
         UnitId enemy = FirstEnemyInLine(state, state.Hero.Position, target - state.Hero.Position, 12f, 1.6f);
         if (!enemy.IsValid) return;
+        int slot = state.Slot;
         float[] damage = { 45f, 65f, 85f };
         float[] push = { 4f, 5f, 6f };
+        Vector3 origin = state.Hero.Position;
         // The band shows where the lance will go before it goes, and the lance itself is seen to fly: a player who can
         // read both can step out of the way.
-        _api.DrawCastTelegraph(CastTelegraphShape.Line, state.Hero.Position, enemy.Position, 1.8f, 0.3f, CollapseColor);
-        _api.SpawnProjectile("fire_lance", state.Hero.Position + new Vector3(0f, 1.2f, 0f), enemy.Position + new Vector3(0f, 1.2f, 0f), 34f);
-        DealAbilityDamage(state, enemy, damage[level - 1]);
-        ApplyKnockback(enemy, state.Hero.Position, push[level - 1], level);
-        _api.SpawnGroundShockwave(state.Hero.Position, Normalize(enemy.Position - state.Hero.Position), 12f, 18f, 0.45f, CollapseColor);
-        _api.SpawnTargetIndicator(enemy.Position, CollapseColor);
+        _api.DrawCastTelegraph(CastTelegraphShape.Line, origin, enemy.Position, 1.8f, AshLanceTelegraphSeconds, CollapseColor);
+        float flight = Vector3.Distance(origin, enemy.Position);
+        _api.SpawnProjectile("fire_lance", origin + new Vector3(0f, 1.2f, 0f), enemy.Position + new Vector3(0f, 1.2f, 0f), MathF.Max(6f, flight / AshLanceTelegraphSeconds));
+        Schedule(AshLanceTelegraphSeconds, () =>
+        {
+            WarlockPlayerState? caster = StateOf(slot);
+            if (caster == null) return;
+            if (!enemy.IsValid || enemy.IsDead) return;
+            DealAbilityDamage(caster, enemy, damage[level - 1]);
+            ApplyKnockback(caster, enemy, origin, push[level - 1], level);
+            _api.SpawnGroundShockwave(origin, Normalize(enemy.Position - origin), 12f, 18f, 0.45f, CollapseColor);
+            _api.SpawnTargetIndicator(enemy.Position, CollapseColor);
+        });
     }
 
     private void CastHookOfSlag(WarlockPlayerState state, Vector3 target, int level)
     {
         UnitId enemy = FirstEnemyInLine(state, state.Hero.Position, target - state.Hero.Position, 12f, 1.4f);
         if (!enemy.IsValid) return;
+        int slot = state.Slot;
         float[] damage = { 30f, 45f, 60f };
         float[] pull = { 6f, 7f, 8f };
-        DealAbilityDamage(state, enemy, damage[level - 1]);
-        PullToward(enemy, state.Hero.Position, pull[level - 1]);
-        _api.SpawnGroundShockwave(state.Hero.Position, Normalize(enemy.Position - state.Hero.Position), 12f, 18f, 0.45f, CollapseColor);
-        _api.SpawnTargetIndicator(enemy.Position, CollapseColor);
+        _api.DrawCastTelegraph(CastTelegraphShape.Line, state.Hero.Position, enemy.Position, 1.6f, HookTelegraphSeconds, CollapseColor);
+        Schedule(HookTelegraphSeconds, () =>
+        {
+            WarlockPlayerState? caster = StateOf(slot);
+            if (caster == null) return;
+            if (!enemy.IsValid || enemy.IsDead) return;
+            DealAbilityDamage(caster, enemy, damage[level - 1]);
+            PullToward(enemy, caster.Hero.Position, pull[level - 1]);
+            _api.SpawnGroundShockwave(caster.Hero.Position, Normalize(enemy.Position - caster.Hero.Position), 12f, 18f, 0.45f, CollapseColor);
+            _api.SpawnTargetIndicator(enemy.Position, CollapseColor);
+        });
     }
 
     private void PullToward(UnitId enemy, Vector3 destination, float distance)
@@ -320,7 +412,7 @@ public partial class MapScript
             Vector3 offset = Normalize(enemy.Position - state.Hero.Position);
             if (Vector3.Dot(offset, direction) < 0.35f) continue;
             DealAbilityDamage(state, enemy, damage[level - 1]);
-            ApplyKnockback(enemy, state.Hero.Position, push[level - 1], level);
+            ApplyKnockback(state, enemy, state.Hero.Position, push[level - 1], level);
         }
 
         _api.SpawnGroundShockwave(state.Hero.Position, state.Hero.Position + direction * 5f, 2f, 1f, 0.5f, null);
@@ -339,7 +431,7 @@ public partial class MapScript
             foreach (UnitId enemy in EnemiesInRadius(target, 3.2f, slot))
             {
                 DealAbilityDamage(caster, enemy, damage[level - 1]);
-                ApplyKnockback(enemy, target, push[level - 1], level);
+                ApplyKnockback(caster, enemy, target, push[level - 1], level);
             }
         });
     }
@@ -352,7 +444,7 @@ public partial class MapScript
         foreach (UnitId enemy in EnemiesInRadius(state.Hero.Position, 3.4f, state.Slot))
         {
             DealAbilityDamage(state, enemy, damage[level - 1]);
-            ApplyKnockback(enemy, state.Hero.Position, push[level - 1], level);
+            ApplyKnockback(state, enemy, state.Hero.Position, push[level - 1], level);
         }
 
         _api.SpawnGroundShockwave(state.Hero.Position, state.Hero.Position, 3.4f, 1.5f, 0.4f, null);
@@ -391,25 +483,32 @@ public partial class MapScript
             return;
         }
 
-        float halfLength = 3f;
+        float halfLength = 3.2f;
         float halfWidth = 0.8f;
-        float minX = center.X - MathF.Abs(perpendicular.X) * halfLength - MathF.Abs(direction.X) * halfWidth;
-        float maxX = center.X + MathF.Abs(perpendicular.X) * halfLength + MathF.Abs(direction.X) * halfWidth;
-        float minZ = center.Z - MathF.Abs(perpendicular.Z) * halfLength - MathF.Abs(direction.Z) * halfWidth;
-        float maxZ = center.Z + MathF.Abs(perpendicular.Z) * halfLength + MathF.Abs(direction.Z) * halfWidth;
-
-        _api.SetRegionPathing(minX, minZ, maxX, maxZ, PathingFlags.Ground, true);
-        float[] duration = { 3.5f, 4f, 4.5f };
         // The wall that blocks movement was invisible: only the ground it closed was real. It is raised as an effect
         // that stands in the world for as long as the ground stays closed, so a player sees what they must walk around.
         float wallYaw = MathF.Atan2(perpendicular.X, perpendicular.Z) * (180f / MathF.PI);
+
+        _api.SetOrientedRegionPathing(center.X, center.Z, halfLength, halfWidth, wallYaw, PathingFlags.Ground, true);
+
+        float[] duration = { 3.5f, 4f, 4.5f };
         int vfxHandle = _api.SpawnWorldVfx("warlock/rampart_wall", center, new Vector3(1.6f, 2.2f, 6.4f), wallYaw, duration[level - 1]);
+        Vector3 edgeNear = center - direction * halfWidth;
+        Vector3 edgeFar = center + direction * halfWidth;
+        _api.DrawLineOnTerrain(
+            new Vector2(edgeNear.X - perpendicular.X * halfLength, edgeNear.Z - perpendicular.Z * halfLength),
+            new Vector2(edgeNear.X + perpendicular.X * halfLength, edgeNear.Z + perpendicular.Z * halfLength),
+            CollapseColor, duration[level - 1], 0.25f);
+        _api.DrawLineOnTerrain(
+            new Vector2(edgeFar.X - perpendicular.X * halfLength, edgeFar.Z - perpendicular.Z * halfLength),
+            new Vector2(edgeFar.X + perpendicular.X * halfLength, edgeFar.Z + perpendicular.Z * halfLength),
+            CollapseColor, duration[level - 1], 0.25f);
         _walls.Add(new WallState
         {
-            MinX = minX,
-            MinZ = minZ,
-            MaxX = maxX,
-            MaxZ = maxZ,
+            Center = center,
+            HalfLength = halfLength,
+            HalfWidth = halfWidth,
+            YawDegrees = wallYaw,
             ExpiresAt = _matchSeconds + duration[level - 1],
             Slot = state.Slot,
             Samples = samples,
@@ -501,11 +600,19 @@ public partial class MapScript
     {
         UnitId enemy = FirstEnemyInLine(state, state.Hero.Position, target - state.Hero.Position, 10f, 3.5f);
         if (!enemy.IsValid) return;
+        int slot = state.Slot;
         float[] damage = { 35f, 50f, 65f };
-        DealAbilityDamage(state, enemy, damage[level - 1]);
-        ApplySlow(enemy, 0.4f, 2.5f);
-        _api.SpawnGroundShockwave(state.Hero.Position, Normalize(enemy.Position - state.Hero.Position), 10f, 16f, 0.45f, CollapseColor);
-        _api.SpawnTargetIndicator(enemy.Position, CollapseColor);
+        _api.DrawCastTelegraph(CastTelegraphShape.Line, state.Hero.Position, enemy.Position, 3.5f, BrandTelegraphSeconds, CollapseColor);
+        Schedule(BrandTelegraphSeconds, () =>
+        {
+            WarlockPlayerState? caster = StateOf(slot);
+            if (caster == null) return;
+            if (!enemy.IsValid || enemy.IsDead) return;
+            DealAbilityDamage(caster, enemy, damage[level - 1]);
+            ApplySlow(enemy, 0.4f, 2.5f);
+            _api.SpawnGroundShockwave(caster.Hero.Position, Normalize(enemy.Position - caster.Hero.Position), 10f, 16f, 0.45f, CollapseColor);
+            _api.SpawnTargetIndicator(enemy.Position, CollapseColor);
+        });
     }
 
     private void CastEmberRecall(WarlockPlayerState state)
@@ -530,7 +637,8 @@ public partial class MapScript
         float[] damage = { 90f, 130f, 170f };
         float[] push = { 12f, 15f, 18f };
         _api.SpawnTargetIndicator(target, new Vector3(5f, 0f, 5f));
-        Schedule(1.2f, () =>
+        _api.DrawCastTelegraph(CastTelegraphShape.Circle, target, target, AnvilCrushRadius, AnvilCrushSeconds, CollapseColor);
+        Schedule(AnvilCrushSeconds, () =>
         {
             WarlockPlayerState? caster = StateOf(slot);
             if (caster == null) return;
@@ -538,23 +646,32 @@ public partial class MapScript
             foreach (UnitId enemy in EnemiesInRadius(target, 5f, slot))
             {
                 DealAbilityDamage(caster, enemy, damage[level - 1]);
-                ApplyKnockback(enemy, target, push[level - 1], level);
+                ApplyKnockback(caster, enemy, target, push[level - 1], level);
             }
         });
     }
 
     private void CastSlagTide(WarlockPlayerState state, Vector3 target, int level)
     {
+        int slot = state.Slot;
         float[] damage = { 70f, 100f, 130f };
         float[] push = { 7f, 9f, 11f };
+        Vector3 center = new(target.X, state.Hero.Position.Y, target.Z);
 
-        foreach (UnitId enemy in EnemiesInRadius(target, 9f, state.Slot))
+        _api.DrawCastTelegraph(CastTelegraphShape.Circle, center, center, SlagTideRadius, SlagTideTelegraphSeconds, CollapseColor);
+        Schedule(SlagTideTelegraphSeconds, () =>
         {
-            DealAbilityDamage(state, enemy, damage[level - 1]);
-            ApplyKnockback(enemy, target, push[level - 1], level);
-        }
+            WarlockPlayerState? caster = StateOf(slot);
+            if (caster == null) return;
 
-        _api.SpawnExpandingGroundRing(target, 9f, 1.5f, 1f, null);
+            foreach (UnitId enemy in EnemiesInRadius(center, SlagTideRadius, slot))
+            {
+                DealAbilityDamage(caster, enemy, damage[level - 1]);
+                ApplyKnockback(caster, enemy, center, push[level - 1], level);
+            }
+
+            _api.SpawnExpandingGroundRing(center, SlagTideRadius, 1.5f, 1f, null);
+        });
     }
 
     private void CastPitAnswers(WarlockPlayerState state, int level)
@@ -597,7 +714,7 @@ public partial class MapScript
             foreach (UnitId enemy in EnemiesInRadius(center, 8f, slot))
             {
                 DealAbilityDamage(caster, enemy, damage[level - 1]);
-                ApplyKnockback(enemy, center, push[level - 1], level);
+                ApplyKnockback(caster, enemy, center, push[level - 1], level);
             }
         });
     }
@@ -630,7 +747,7 @@ public partial class MapScript
 
             foreach (UnitId enemy in EnemiesInRadius(point, EmberShoveRadius, slot))
             {
-                ApplyKnockback(enemy, origin, EmberShovePush, 1);
+                ApplyKnockback(caster, enemy, origin, EmberShovePush, 1);
             }
         });
     }
