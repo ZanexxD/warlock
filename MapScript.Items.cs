@@ -13,6 +13,9 @@ public partial class MapScript
     private const float BaseArmor = 2f;
     private const float BaseSpeed = 8.5f;
     private const float BaseManaRegen = 2f;
+    private const float LastEmberBonusDamage = 12f;
+    private const float LastEmberBonusPower = 0.1f;
+    private const float LastEmberDecayPerSecond = 0.01f;
 
     private void ApplyHeroStats(int slot, bool force)
     {
@@ -24,7 +27,7 @@ public partial class MapScript
 
         float maxHealth = BaseMaxHealth;
         if (state.Items[ItemSlagplate]) maxHealth += 140f;
-        if (state.PassiveChoice == PassiveAshenVitality) maxHealth *= 1.25f;
+        if (state.HasPassive(PassiveAshenVitality)) maxHealth *= 1.25f;
         if (_matchSeconds <= state.ColossusUntil) maxHealth *= 1.4f;
         if (state.ShieldAmount > 0f && _matchSeconds <= state.ShieldUntil) maxHealth += state.ShieldAmount;
 
@@ -34,22 +37,23 @@ public partial class MapScript
 
         float damage = BaseDamage;
         if (state.Items[ItemEmberEdge]) damage += 12f;
+        if (state.HasPassive(PassiveLastEmber)) damage += LastEmberBonusDamage;
 
         float armor = BaseArmor;
         if (state.Items[ItemSlagplate]) armor += 3f;
         if (state.Items[ItemWardRing]) armor += 4f;
-        if (state.PassiveChoice == PassiveMoltenSkin) armor += 2f;
+        if (state.HasPassive(PassiveMoltenSkin)) armor += 2f;
         if (_matchSeconds <= state.VeilUntil) armor += 6f;
 
         float speed = BaseSpeed;
         if (state.Items[ItemBoots]) speed += 0.7f;
-        if (state.PassiveChoice == PassiveSparkstride) speed += 1.0f;
+        if (state.HasPassive(PassiveSparkstride)) speed += 1.0f;
         if (_matchSeconds <= state.VeilUntil) speed += 1.5f;
         if (state.SlowPercent > 0f) speed *= 1f - Math.Clamp(state.SlowPercent, 0f, 0.6f);
 
         float manaRegen = BaseManaRegen;
         if (state.Items[ItemPactFocus]) manaRegen += 1.5f;
-        if (state.PassiveChoice == PassiveSparkstride) manaRegen += 0.6f;
+        if (state.HasPassive(PassiveSparkstride)) manaRegen += 0.6f;
 
         float scale = _matchSeconds <= state.ColossusUntil ? 1.35f : 1f;
 

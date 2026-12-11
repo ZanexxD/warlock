@@ -33,17 +33,20 @@ public partial class MapScript
     {
         foreach (int slot in BotPurchaseOrder)
         {
-            if (state.AbilityChoice[slot] >= 0 || GoldOf(state) < AbilityCosts[slot]) continue;
-            TryBuyAbility(state, slot, _api.RandomInt(0, SlotOptionCount - 1));
+            if (GoldOf(state) < AbilityCosts[slot]) continue;
+            int option = BotFreeOption(state, slot);
+            if (option < 0) continue;
+            TryBuyAbility(state, slot, option);
             return;
         }
 
-        for (int slot = 0; slot < SlotAbilityIds.Length; slot++)
+        foreach (int slot in BotPurchaseOrder)
         {
-            if (state.AbilityChoice[slot] < 0) continue;
-            if (state.AbilityLevel[slot] >= MaxAbilityLevel) continue;
+            int option = state.AbilityLast[slot];
+            if (option < 0) continue;
+            if (state.AbilityLevel[slot * SlotOptionCount + option] >= MaxAbilityLevel) continue;
             if (GoldOf(state) < AbilityCosts[slot]) continue;
-            UpgradeAbility(state, slot);
+            UpgradeAbility(state, slot, option);
             return;
         }
 
@@ -57,11 +60,18 @@ public partial class MapScript
             }
         }
 
-        if (state.PassiveChoice < 0 && GoldOf(state) >= PassiveCost)
+    }
+
+    private int BotFreeOption(WarlockPlayerState state, int slot)
+    {
+        int first = _api.RandomInt(0, SlotOptionCount - 1);
+        for (int offset = 0; offset < SlotOptionCount; offset++)
         {
-            BuyPassive(state, state.Slot % PassiveNames.Length);
-            return;
+            int option = (first + offset) % SlotOptionCount;
+            if (!state.HasAbility(slot, option)) return option;
         }
+
+        return -1;
     }
 
     private void TickBotCombat(float delta)
@@ -83,24 +93,34 @@ public partial class MapScript
                 continue;
             }
 
-            int first = _api.RandomInt(0, 3);
-            int slot = -1;
-            for (int offset = 0; offset < 4; offset++)
-            {
-                int candidate = (first + offset) % 4;
-                if (state.AbilityChoice[candidate] < 0) continue;
-                slot = candidate;
-                break;
-            }
+            int owned = 0;
+            for (int key = 0; key < SlotAbilityIds.Length * SlotOptionCount; key++)
+                if (state.AbilityLevel[key] > 0) owned++;
 
-            if (slot < 0)
+            if (owned == 0)
             {
                 _api.IssueAttackMoveOrder(state.Hero, enemy.Position);
                 continue;
             }
 
-            string abilityId = SlotAbilityIds[slot][state.AbilityChoice[slot]];
-            float manaCost = ManaCostFor(slot, state.AbilityLevel[slot]);
+            int pick = _api.RandomInt(0, owned - 1);
+            int slot = -1;
+            int option = -1;
+            int seen = 0;
+            for (int family = 0; family < SlotAbilityIds.Length && slot < 0; family++)
+            {
+                for (int index = 0; index < SlotOptionCount; index++)
+                {
+                    if (state.AbilityLevel[family * SlotOptionCount + index] <= 0) continue;
+                    if (seen++ != pick) continue;
+                    slot = family;
+                    option = index;
+                    break;
+                }
+            }
+
+            string abilityId = SlotAbilityIds[slot][option];
+            float manaCost = ManaCostFor(slot, state.AbilityLevel[slot * SlotOptionCount + option]);
 
             if (state.Hero.Mana >= manaCost && _api.GetAbilityCooldown(state.Hero, abilityId) <= 0f)
             {

@@ -13,6 +13,29 @@ public partial class MapScript
     private const float VentRadius = 18f;
     private const float BoothPedestalRadius = 5f;
     private const float BoothPedestalScale = 0.85f;
+    private const float BoothLabelOutward = 3.2f;
+    private const float BoothLabelHeight = 2.4f;
+    private const int BoothLabelFontSize = 26;
+
+    private static readonly string[] BoothLabels =
+    {
+        "Q ABILITIES - 153g",
+        "W ABILITIES - 160g",
+        "E ABILITIES - 173g",
+        "R ABILITIES - 200g",
+        "PASSIVES - AUTO",
+        "ITEMS"
+    };
+
+    private static readonly Vector3[] BoothLabelColors =
+    {
+        new(1f, 0.92f, 0.62f),
+        new(1f, 0.7f, 0.32f),
+        new(0.6f, 0.86f, 1f),
+        new(1f, 0.48f, 0.32f),
+        new(0.45f, 0.95f, 0.5f),
+        new(0.86f, 0.72f, 1f)
+    };
 
     private Coordinate _arenaCoordinate;
     private Vector3 _arenaCenter;
@@ -63,6 +86,7 @@ public partial class MapScript
         }
 
         SampleLavaMask();
+        MeasureArenaHeights();
         MeasureCollapseRadius();
         SpawnBooths();
     }
@@ -83,6 +107,29 @@ public partial class MapScript
     {
         if (_api.IsPointPassable(point.X, point.Z, PathingFlags.Ground)) return;
         Fail($"Warlock: {label} at ({point.X:0.#}, {point.Z:0.#}) is over lava or blocked.");
+    }
+
+    private void MeasureArenaHeights()
+    {
+        _arenaHeightMin = float.MaxValue;
+        _arenaHeightMax = float.MinValue;
+
+        int minX = (int)MathF.Ceiling(_arenaCoordinate.Min.X);
+        int maxX = (int)MathF.Floor(_arenaCoordinate.Max.X);
+        int minZ = (int)MathF.Ceiling(_arenaCoordinate.Min.Z);
+        int maxZ = (int)MathF.Floor(_arenaCoordinate.Max.Z);
+
+        for (int z = minZ; z <= maxZ; z++)
+        {
+            for (int x = minX; x <= maxX; x++)
+            {
+                float height = _api.GetTerrainHeight(x, z);
+                if (height < _arenaHeightMin) _arenaHeightMin = height;
+                if (height > _arenaHeightMax) _arenaHeightMax = height;
+            }
+        }
+
+        _arenaHeightRange = MathF.Max(0f, _arenaHeightMax - _arenaHeightMin);
     }
 
     private void SampleLavaMask()
@@ -119,6 +166,9 @@ public partial class MapScript
         && position.Z >= _arenaCoordinate.Min.Z && position.Z <= _arenaCoordinate.Max.Z;
 
     private float _maskMinX;
+    private float _arenaHeightMin;
+    private float _arenaHeightMax;
+    private float _arenaHeightRange;
 
     private Vector3 FindArenaSpawn(int index, int count)
     {
@@ -179,6 +229,7 @@ public partial class MapScript
         {
             Vector3 center = forge.Value;
             UnitId[] booths = new UnitId[boothTypes.Length];
+            int[] labels = new int[boothTypes.Length];
 
             for (int index = 0; index < boothTypes.Length; index++)
             {
@@ -195,14 +246,39 @@ public partial class MapScript
                 _api.EnableUnitAutoCombat(booth, false);
                 _api.SetUnitFacing(booth, center);
                 booths[index] = booth;
+
+                Vector3 outward = point - center;
+                float outwardLength = MathF.Sqrt(outward.X * outward.X + outward.Z * outward.Z);
+                if (outwardLength > 0.01f)
+                {
+                    outward = new Vector3(outward.X / outwardLength, 0f, outward.Z / outwardLength);
+                }
+                else
+                {
+                    outward = new Vector3(1f, 0f, 0f);
+                }
+
+                Vector3 labelPosition = new(
+                    point.X + outward.X * BoothLabelOutward,
+                    point.Y + BoothLabelHeight,
+                    point.Z + outward.Z * BoothLabelOutward);
+                labels[index] = _api.CreateStaticText(BoothLabels[index], labelPosition, BoothLabelColors[index], BoothLabelFontSize);
             }
 
             _booths[forge.Key] = booths;
+            _boothLabels[forge.Key] = labels;
         }
     }
 
     private void DestroyBooths(int slot)
     {
+        if (_boothLabels.TryGetValue(slot, out int[]? labels))
+        {
+            _boothLabels.Remove(slot);
+            foreach (int label in labels)
+                if (label > 0) _api.DestroyStaticText(label);
+        }
+
         if (!_booths.TryGetValue(slot, out UnitId[]? booths)) return;
         _booths.Remove(slot);
 

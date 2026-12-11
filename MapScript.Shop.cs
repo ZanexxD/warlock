@@ -101,8 +101,33 @@ public partial class MapScript
         "Last Ember"
     };
 
+    private static readonly string[] PassiveEffects =
+    {
+        "+25% max health.",
+        "Burns nearby enemies: 6 damage per second.",
+        "+2 armor, +18% knockback resistance.",
+        "+1 move speed, +0.6 mana regeneration.",
+        "+12 attack, +10% ability power, 1 revival per round."
+    };
+
+    private const float PassiveGrantNoticeDelay = 2.5f;
+    private const string PassiveGrantHeader = "Passive:";
+    private const string PassiveCombatHeader = "Your passive:";
+    private const string CombatStartLine = "Fight. The lava is the only line that matters.";
+    private const string KitHeader = "Fight with:";
+    private const string KitEmpty = "no ability bought yet - P shoves.";
+
     private static readonly int[] AbilityCosts = { 153, 160, 173, 200 };
-    private const int PassiveCost = 180;
+
+    private static readonly string[] AbilityHotkeys =
+    {
+        "S", "D", "F", "G", "H",
+        "Z", "X", "C", "V", "B",
+        "T", "Y", "U", "I", "O",
+        "J", "K", "L", "N", "M"
+    };
+
+    private const string EmberShoveHotkey = "P";
 
     private static readonly string[] ItemIdsInOrder =
     {
@@ -130,9 +155,14 @@ public partial class MapScript
         "Phoenix Ember"
     };
 
-    private readonly int[] _reconciledLevels = new int[SlotOptionCount];
-
     private static char SlotKey(int slot) => "qwer"[slot];
+
+    private static int AbilityKey(int slot, int option) => slot * SlotOptionCount + option;
+
+    private static string SlotAbilityName(int slot, int option) => SlotAbilityNames[slot * SlotOptionCount + option];
+
+    private string AbilityLabel(int playerSlot, int slot, int option) =>
+        _api.Translate(SlotAbilityName(slot, option), playerSlot);
 
     private static string UpgradeIdForAbility(int slot, int option) =>
         $"upgrade/warlock_{SlotKey(slot)}{option + 1}";
@@ -152,10 +182,17 @@ public partial class MapScript
     private void RegisterAbilities()
     {
         for (int slot = 0; slot < SlotAbilityIds.Length; slot++)
+        {
             for (int index = 0; index < SlotAbilityIds[slot].Length; index++)
-                _api.AddUnitTypeAbility(UnitIds.ArcaneScholar, SlotAbilityIds[slot][index]);
+            {
+                string abilityId = SlotAbilityIds[slot][index];
+                _api.AddUnitTypeAbility(UnitIds.ArcaneScholar, abilityId);
+                _api.SetAbilityHotkey(abilityId, AbilityHotkeys[slot * SlotOptionCount + index]);
+            }
+        }
 
         _api.AddUnitTypeAbility(UnitIds.ArcaneScholar, EmberShoveAbilityId);
+        _api.SetAbilityHotkey(EmberShoveAbilityId, EmberShoveHotkey);
     }
 
     private void ApplyAbilityLoadout(WarlockPlayerState state)
@@ -164,13 +201,13 @@ public partial class MapScript
 
         for (int slot = 0; slot < SlotAbilityIds.Length; slot++)
         {
-            for (int index = 0; index < SlotAbilityIds[slot].Length; index++)
+            for (int option = 0; option < SlotOptionCount; option++)
             {
-                string abilityId = SlotAbilityIds[slot][index];
-                bool equipped = state.AbilityChoice[slot] == index;
+                string abilityId = SlotAbilityIds[slot][option];
+                bool equipped = state.HasAbility(slot, option);
                 _api.SetAbilityState(state.Hero, abilityId, !equipped, !equipped);
                 if (equipped)
-                    _api.SetAbilityManaCost(state.Hero, abilityId, ManaCostFor(slot, state.AbilityLevel[slot]));
+                    _api.SetAbilityManaCost(state.Hero, abilityId, ManaCostFor(slot, state.AbilityLevel[AbilityKey(slot, option)]));
             }
         }
 
@@ -216,144 +253,163 @@ public partial class MapScript
 
     private void ReconcileAbilities(WarlockPlayerState state)
     {
+        bool loadoutChanged = false;
+
         for (int slot = 0; slot < SlotAbilityIds.Length; slot++)
         {
             for (int option = 0; option < SlotOptionCount; option++)
-                _reconciledLevels[option] = _api.GetPlayerTechLevel(state.Slot, UpgradeIdForAbility(slot, option));
-
-            int chosenOption = state.AbilityChoice[slot];
-            int boughtOption = -1;
-            for (int option = 0; option < SlotOptionCount; option++)
             {
-                if (_reconciledLevels[option] <= 0) continue;
-                if (option == chosenOption) continue;
-                if (boughtOption < 0 || _reconciledLevels[option] > _reconciledLevels[boughtOption]) boughtOption = option;
+                string upgradeId = UpgradeIdForAbility(slot, option);
+                int engineLevel = _api.GetPlayerTechLevel(state.Slot, upgradeId);
+
+                if (engineLevel > MaxAbilityLevel)
+                {
+                    engineLevel = MaxAbilityLevel;
+                    _api.SetPlayerTechLevel(state.Slot, upgradeId, MaxAbilityLevel);
+                }
+
+                int key = AbilityKey(slot, option);
+                int heldLevel = state.AbilityLevel[key];
+
+                if (heldLevel > 0)
+                {
+                    if (engineLevel == 0)
+                    {
+                        _api.SetPlayerTechLevel(state.Slot, upgradeId, heldLevel);
+                        continue;
+                    }
+
+                    if (engineLevel <= heldLevel) continue;
+
+                    if (_phase != WarlockPhase.Forge)
+                    {
+                        int refund = (engineLevel - heldLevel) * AbilityCosts[slot];
+                        _api.SetPlayerTechLevel(state.Slot, upgradeId, heldLevel);
+                        AddGold(state, refund);
+                        _api.SendMessageToPlayer(state.Slot, $"The forge is closed. Refunded {refund} gold.");
+                        continue;
+                    }
+
+                    state.AbilityLevel[key] = engineLevel;
+                    state.AbilitySpent[key] += AbilityCosts[slot] * (engineLevel - heldLevel);
+                    loadoutChanged = true;
+                    _api.SendMessageToPlayer(
+                        state.Slot,
+                        $"{AbilityLabel(state.Slot, slot, option)} is now level {engineLevel}.");
+                    continue;
+                }
+
+                if (engineLevel <= 0) continue;
+
+                if (_phase != WarlockPhase.Forge)
+                {
+                    int refund = engineLevel * AbilityCosts[slot];
+                    _api.SetPlayerTechLevel(state.Slot, upgradeId, 0);
+                    AddGold(state, refund);
+                    _api.SendMessageToPlayer(state.Slot, $"The forge is closed. Refunded {refund} gold.");
+                    continue;
+                }
+
+                state.AbilityLevel[key] = engineLevel;
+                state.AbilitySpent[key] = AbilityCosts[slot] * engineLevel;
+                state.AbilityLast[slot] = option;
+                loadoutChanged = true;
+                _api.SendMessageToPlayer(
+                    state.Slot,
+                    $"Bought {AbilityLabel(state.Slot, slot, option)} for {SlotKey(slot)}{option + 1} - {AbilityCosts[slot]} gold.");
             }
-
-            if (chosenOption >= 0) ReconcileChosenAbility(state, slot, chosenOption);
-
-            if (boughtOption < 0) continue;
-
-            int extraRefund = 0;
-            for (int option = 0; option < SlotOptionCount; option++)
-            {
-                if (option == boughtOption || option == state.AbilityChoice[slot]) continue;
-                if (_reconciledLevels[option] <= 0) continue;
-                extraRefund += _reconciledLevels[option] * AbilityCosts[slot];
-                _api.SetPlayerTechLevel(state.Slot, UpgradeIdForAbility(slot, option), 0);
-            }
-
-            if (_phase != WarlockPhase.Forge)
-            {
-                int refund = (_reconciledLevels[boughtOption] * AbilityCosts[slot]) + extraRefund;
-                _api.SetPlayerTechLevel(state.Slot, UpgradeIdForAbility(slot, boughtOption), 0);
-                AddGold(state, refund);
-                _api.SendMessageToPlayer(state.Slot, $"The forge is closed. Refunded {refund} gold.");
-                continue;
-            }
-
-            if (extraRefund > 0)
-            {
-                AddGold(state, extraRefund);
-                _api.SendMessageToPlayer(state.Slot, $"Refunded {extraRefund} gold for the extra options in slot {SlotKey(slot)}.");
-            }
-
-            if (state.AbilityChoice[slot] >= 0) ReleaseSlot(state, slot, true, true);
-
-            state.AbilityChoice[slot] = boughtOption;
-            state.AbilityLevel[slot] = Math.Min(_reconciledLevels[boughtOption], MaxAbilityLevel);
-            state.AbilitySpent[slot] = AbilityCosts[slot] * state.AbilityLevel[slot];
-            ApplyAbilityLoadout(state);
-            _api.SendMessageToPlayer(
-                state.Slot,
-                $"Bought {SlotAbilityNames[slot * SlotOptionCount + boughtOption]} for {SlotKey(slot)}{boughtOption + 1}.");
-        }
-    }
-
-    private void ReconcileChosenAbility(WarlockPlayerState state, int slot, int chosenOption)
-    {
-        int engineLevel = Math.Min(_reconciledLevels[chosenOption], MaxAbilityLevel);
-        if (_reconciledLevels[chosenOption] > MaxAbilityLevel)
-            _api.SetPlayerTechLevel(state.Slot, UpgradeIdForAbility(slot, chosenOption), MaxAbilityLevel);
-
-        if (engineLevel == 0)
-        {
-            _api.SetPlayerTechLevel(state.Slot, UpgradeIdForAbility(slot, chosenOption), state.AbilityLevel[slot]);
-            return;
-        }
-
-        if (engineLevel <= state.AbilityLevel[slot]) return;
-
-        if (_phase == WarlockPhase.Forge)
-        {
-            state.AbilitySpent[slot] += AbilityCosts[slot] * (engineLevel - state.AbilityLevel[slot]);
-            state.AbilityLevel[slot] = engineLevel;
-            ApplyAbilityLoadout(state);
-            _api.SendMessageToPlayer(
-                state.Slot,
-                $"{SlotAbilityNames[slot * SlotOptionCount + chosenOption]} is now level {engineLevel}.");
-            return;
         }
 
-        int refund = (engineLevel - state.AbilityLevel[slot]) * AbilityCosts[slot];
-        _api.SetPlayerTechLevel(state.Slot, UpgradeIdForAbility(slot, chosenOption), state.AbilityLevel[slot]);
-        AddGold(state, refund);
-        _api.SendMessageToPlayer(state.Slot, $"The forge is closed. Refunded {refund} gold.");
+        if (loadoutChanged) ApplyAbilityLoadout(state);
     }
 
     private void ReconcilePassive(WarlockPlayerState state)
     {
-        int chosenOption = state.PassiveChoice;
-        int boughtOption = -1;
-        int extraRefund = 0;
         for (int option = 0; option < PassiveNames.Length; option++)
         {
-            if (_api.GetPlayerTechLevel(state.Slot, UpgradeIdForPassive(option)) <= 0) continue;
-            if (option == chosenOption) continue;
+            string upgradeId = UpgradeIdForPassive(option);
+            int heldLevel = state.PassiveOwned[option] ? 1 : 0;
+            if (_api.GetPlayerTechLevel(state.Slot, upgradeId) == heldLevel) continue;
 
-            if (boughtOption < 0)
+            _api.SetPlayerTechLevel(state.Slot, upgradeId, heldLevel);
+        }
+    }
+
+    private void GrantRoundPassive(WarlockPlayerState state, int round)
+    {
+        if (state.PassiveGrantedRound >= round) return;
+        state.PassiveGrantedRound = round;
+        state.RoundPassive = -1;
+
+        int available = 0;
+        for (int option = 0; option < PassiveNames.Length; option++)
+            if (!state.PassiveOwned[option]) available++;
+
+        if (available <= 0) return;
+
+        int pick = _api.RandomInt(0, available - 1);
+        int chosen = -1;
+        for (int option = 0; option < PassiveNames.Length; option++)
+        {
+            if (state.PassiveOwned[option]) continue;
+            if (pick > 0)
             {
-                boughtOption = option;
+                pick--;
                 continue;
             }
 
-            extraRefund += PassiveCost;
-            _api.SetPlayerTechLevel(state.Slot, UpgradeIdForPassive(option), 0);
+            chosen = option;
+            break;
         }
 
-        if (chosenOption >= 0 && _api.GetPlayerTechLevel(state.Slot, UpgradeIdForPassive(chosenOption)) == 0)
-            _api.SetPlayerTechLevel(state.Slot, UpgradeIdForPassive(chosenOption), 1);
+        if (chosen < 0) return;
 
-        if (boughtOption < 0) return;
-
-        if (_phase != WarlockPhase.Forge)
-        {
-            int refund = PassiveCost + extraRefund;
-            _api.SetPlayerTechLevel(state.Slot, UpgradeIdForPassive(boughtOption), 0);
-            AddGold(state, refund);
-            _api.SendMessageToPlayer(state.Slot, $"The forge is closed. Refunded {refund} gold.");
-            return;
-        }
-
-        if (extraRefund > 0)
-        {
-            AddGold(state, extraRefund);
-            _api.SendMessageToPlayer(state.Slot, $"Refunded {extraRefund} gold for the extra options in slot p.");
-        }
-
-        if (chosenOption >= 0)
-        {
-            _api.SetPlayerTechLevel(state.Slot, UpgradeIdForPassive(chosenOption), 0);
-            int refund = state.PassiveSpent;
-            AddGold(state, refund);
-            state.PassiveSpent = 0;
-            _api.SendMessageToPlayer(state.Slot, $"Sold your passive for {refund} gold.");
-        }
-
-        state.PassiveChoice = boughtOption;
-        state.PassiveSpent = PassiveCost;
+        state.PassiveOwned[chosen] = true;
+        state.RoundPassive = chosen;
+        PlayPassiveVfx(state, chosen);
+        _api.SetPlayerTechLevel(state.Slot, UpgradeIdForPassive(chosen), 1);
         ApplyHeroStats(state.Slot, true);
-        _api.SendMessageToPlayer(state.Slot, $"Passive: {PassiveNames[boughtOption]}.");
+        Schedule(PassiveGrantNoticeDelay, () => AnnounceRoundPassive(state.Slot, chosen), state.Slot, WarlockPhase.Forge);
+    }
+
+    private void AnnounceRoundPassive(int slot, int option)
+    {
+        if (!_playerStates.TryGetValue(slot, out WarlockPlayerState? state)) return;
+        if (state.RoundPassive != option) return;
+
+        _api.SendMessageToPlayer(
+            slot,
+            $"{_api.Translate(PassiveGrantHeader, slot)} {_api.Translate(PassiveNames[option], slot)} - {_api.Translate(PassiveEffects[option], slot)}");
+    }
+
+    private void SendCombatStartMessage(WarlockPlayerState state)
+    {
+        string line = _api.Translate(CombatStartLine, state.Slot);
+        if (state.RoundPassive >= 0)
+            line = $"{line} {_api.Translate(PassiveCombatHeader, state.Slot)} {_api.Translate(PassiveNames[state.RoundPassive], state.Slot)}";
+
+        line = $"{line} {_api.Translate(KitHeader, state.Slot)} {DescribeKit(state)}";
+        _api.SendMessageToPlayer(state.Slot, line);
+    }
+
+    private string DescribeKit(WarlockPlayerState state)
+    {
+        string kit = string.Empty;
+        for (int slot = 0; slot < SlotAbilityIds.Length; slot++)
+        {
+            for (int option = 0; option < SlotOptionCount; option++)
+            {
+                int level = state.AbilityLevel[AbilityKey(slot, option)];
+                if (level <= 0) continue;
+
+                string hotkey = AbilityHotkeys[AbilityKey(slot, option)];
+                kit += $"{char.ToUpperInvariant(SlotKey(slot))}{option + 1} {AbilityLabel(state.Slot, slot, option)} {level}/{MaxAbilityLevel} [{hotkey}], ";
+            }
+        }
+
+        if (kit.Length == 0) return _api.Translate(KitEmpty, state.Slot);
+
+        return kit[..^2];
     }
 
     private void ReconcileItems(WarlockPlayerState state)
@@ -399,7 +455,7 @@ public partial class MapScript
 
         if (argument.Length != 2)
         {
-            _api.SendMessageToPlayer(state.Slot, "Usage: -buy q1, -buy w3, -buy e2, -buy r4, -buy p5.");
+            _api.SendMessageToPlayer(state.Slot, "Usage: -buy q1, -buy w3, -buy e2, -buy r4.");
             return;
         }
 
@@ -411,12 +467,6 @@ public partial class MapScript
         }
 
         int option = argument[1] - '1';
-        if (category == 'p')
-        {
-            BuyPassive(state, option);
-            return;
-        }
-
         int slot = category switch
         {
             'q' => SlotQ,
@@ -428,7 +478,7 @@ public partial class MapScript
 
         if (slot < 0 || option < 0 || option >= SlotOptionCount)
         {
-            _api.SendMessageToPlayer(state.Slot, "Usage: -buy q1..q5, w1..w5, e1..e5, r1..r5, p1..p5.");
+            _api.SendMessageToPlayer(state.Slot, "Usage: -buy q1..q5, w1..w5, e1..e5, r1..r5.");
             return;
         }
 
@@ -439,32 +489,32 @@ public partial class MapScript
     {
         if (slot < 0 || slot > SlotR || option < 0 || option >= SlotOptionCount) return false;
 
-        if (state.AbilityChoice[slot] == option)
+        if (state.HasAbility(slot, option))
         {
-            UpgradeAbility(state, slot);
+            UpgradeAbility(state, slot, option);
             return true;
         }
 
         int cost = AbilityCosts[slot];
-        int heldAbilityGold = state.AbilityChoice[slot] >= 0 ? state.AbilitySpent[slot] : 0;
-        if (GoldOf(state) + heldAbilityGold < cost)
+        if (GoldOf(state) < cost)
         {
-            _api.SendMessageToPlayer(state.Slot, $"Not enough gold: {SlotAbilityNames[slot * SlotOptionCount + option]} costs {cost}.");
+            int missing = (int)(cost - GoldOf(state));
+            _api.SendMessageToPlayer(
+                state.Slot,
+                $"Not enough gold: {AbilityLabel(state.Slot, slot, option)} costs {cost}, {missing} short.");
             return false;
         }
-
-        if (state.AbilityChoice[slot] >= 0) ReleaseSlot(state, slot, true, true);
 
         AddGold(state, -cost);
         _api.SetPlayerTechLevel(state.Slot, UpgradeIdForAbility(slot, option), 1);
 
-        state.AbilityChoice[slot] = option;
-        state.AbilityLevel[slot] = 1;
-        state.AbilitySpent[slot] = cost;
+        state.AbilityLevel[AbilityKey(slot, option)] = 1;
+        state.AbilitySpent[AbilityKey(slot, option)] = cost;
+        state.AbilityLast[slot] = option;
         ApplyAbilityLoadout(state);
         _api.SendMessageToPlayer(
             state.Slot,
-            $"Bought {SlotAbilityNames[slot * SlotOptionCount + option]} for {SlotKey(slot)}{option + 1}. Use -up {SlotKey(slot)} to level it.");
+            $"Bought {AbilityLabel(state.Slot, slot, option)} on {SlotKey(slot)}{option + 1} - {cost} gold, level 1 of {MaxAbilityLevel}. Press {AbilityHotkeys[AbilityKey(slot, option)]} to cast it; -up {SlotKey(slot)}{option + 1} levels it up for {cost} more.");
         return true;
     }
 
@@ -476,7 +526,7 @@ public partial class MapScript
             return;
         }
 
-        int slot = argument.Length > 0 ? argument[0] switch
+        int slot = argument.Length > 0 ? char.ToLowerInvariant(argument[0]) switch
         {
             'q' => SlotQ,
             'w' => SlotW,
@@ -485,28 +535,36 @@ public partial class MapScript
             _ => -1
         } : -1;
 
-        if (slot < 0)
+        int option = argument.Length > 1 && char.IsDigit(argument[1]) ? argument[1] - '1' : -1;
+
+        if (slot < 0 || option >= SlotOptionCount)
         {
-            _api.SendMessageToPlayer(state.Slot, "Usage: -up q, -up w, -up e, -up r.");
+            _api.SendMessageToPlayer(state.Slot, "Usage: -up q, -up w2, -up e3, -up r4.");
             return;
         }
 
-        UpgradeAbility(state, slot);
+        UpgradeAbility(state, slot, option);
     }
 
-    private void UpgradeAbility(WarlockPlayerState state, int slot)
+    private void UpgradeAbility(WarlockPlayerState state, int slot, int option = -1)
     {
-        int choice = state.AbilityChoice[slot];
-        if (choice < 0)
+        if (slot < 0 || slot > SlotR) return;
+
+        if (option < 0) option = state.AbilityLast[slot];
+
+        if (option < 0 || !state.HasAbility(slot, option))
         {
-            _api.SendMessageToPlayer(state.Slot, $"Nothing in slot {SlotKey(slot)} to upgrade. Buy one first.");
+            _api.SendMessageToPlayer(
+                state.Slot,
+                $"Nothing bought in {SlotKey(slot)} to upgrade. Buy one first with -buy {SlotKey(slot)}1..{SlotKey(slot)}{SlotOptionCount} - {(slot >= 0 ? $"{AbilityCosts[slot]} gold" : "gold")}.");
             return;
         }
 
-        int level = state.AbilityLevel[slot];
+        int key = AbilityKey(slot, option);
+        int level = state.AbilityLevel[key];
         if (level >= MaxAbilityLevel)
         {
-            _api.SendMessageToPlayer(state.Slot, $"{SlotAbilityNames[slot * SlotOptionCount + choice]} is already level {MaxAbilityLevel}.");
+            _api.SendMessageToPlayer(state.Slot, $"{AbilityLabel(state.Slot, slot, option)} is already level {MaxAbilityLevel} of {MaxAbilityLevel}.");
             return;
         }
 
@@ -518,51 +576,14 @@ public partial class MapScript
         }
 
         AddGold(state, -cost);
-        _api.SetPlayerTechLevel(state.Slot, UpgradeIdForAbility(slot, choice), level + 1);
+        _api.SetPlayerTechLevel(state.Slot, UpgradeIdForAbility(slot, option), level + 1);
 
-        state.AbilityLevel[slot] = level + 1;
-        state.AbilitySpent[slot] += cost;
+        state.AbilityLevel[key] = level + 1;
+        state.AbilitySpent[key] += cost;
         ApplyAbilityLoadout(state);
         _api.SendMessageToPlayer(
             state.Slot,
-            $"{SlotAbilityNames[slot * SlotOptionCount + choice]} is now level {level + 1}.");
-    }
-
-    private void BuyPassive(WarlockPlayerState state, int option)
-    {
-        if (option < 0 || option >= PassiveNames.Length)
-        {
-            _api.SendMessageToPlayer(state.Slot, "Usage: -buy p1..p5.");
-            return;
-        }
-
-        if (state.PassiveChoice == option)
-        {
-            _api.SendMessageToPlayer(state.Slot, $"{PassiveNames[option]} is already active.");
-            return;
-        }
-
-        int heldPassiveGold = state.PassiveChoice >= 0 ? state.PassiveSpent : 0;
-        if (GoldOf(state) + heldPassiveGold < PassiveCost)
-        {
-            _api.SendMessageToPlayer(state.Slot, $"Not enough gold: {PassiveNames[option]} costs {PassiveCost}.");
-            return;
-        }
-
-        if (state.PassiveChoice >= 0)
-        {
-            _api.SetPlayerTechLevel(state.Slot, UpgradeIdForPassive(state.PassiveChoice), 0);
-            AddGold(state, state.PassiveSpent);
-            state.PassiveSpent = 0;
-        }
-
-        AddGold(state, -PassiveCost);
-        _api.SetPlayerTechLevel(state.Slot, UpgradeIdForPassive(option), 1);
-
-        state.PassiveChoice = option;
-        state.PassiveSpent = PassiveCost;
-        ApplyHeroStats(state.Slot, true);
-        _api.SendMessageToPlayer(state.Slot, $"Passive: {PassiveNames[option]}.");
+            $"{AbilityLabel(state.Slot, slot, option)} is now level {level + 1} of {MaxAbilityLevel} - {cost} gold.");
     }
 
     private void HandleItemCommand(WarlockPlayerState state, string argument)
@@ -625,28 +646,12 @@ public partial class MapScript
 
         if (argument.Length == 0)
         {
-            _api.SendMessageToPlayer(state.Slot, "Usage: -sell q, -sell w, -sell e, -sell r, -sell p.");
+            _api.SendMessageToPlayer(state.Slot, "Usage: -sell q, -sell w, -sell e, -sell r.");
             return;
         }
 
         char category = char.ToLowerInvariant(argument[0]);
-        if (category == 'p')
-        {
-            if (state.PassiveChoice < 0)
-            {
-                _api.SendMessageToPlayer(state.Slot, "You have no passive to sell.");
-                return;
-            }
-
-            _api.SetPlayerTechLevel(state.Slot, UpgradeIdForPassive(state.PassiveChoice), 0);
-            int refund = state.PassiveSpent / 2;
-            AddGold(state, refund);
-            state.PassiveSpent = 0;
-            state.PassiveChoice = -1;
-            ApplyHeroStats(state.Slot, true);
-            _api.SendMessageToPlayer(state.Slot, $"Sold your passive for {refund} gold.");
-            return;
-        }
+        int option = argument.Length > 1 && char.IsDigit(argument[1]) ? argument[1] - '1' : -1;
 
         int slot = category switch
         {
@@ -657,38 +662,41 @@ public partial class MapScript
             _ => -1
         };
 
-        if (slot < 0)
+        if (slot < 0 || option >= SlotOptionCount)
         {
-            _api.SendMessageToPlayer(state.Slot, "Usage: -sell q, -sell w, -sell e, -sell r, -sell p.");
+            _api.SendMessageToPlayer(state.Slot, "Usage: -sell q, -sell w, -sell e, -sell r.");
             return;
         }
 
-        if (state.AbilityChoice[slot] < 0)
-        {
-            _api.SendMessageToPlayer(state.Slot, "That slot has nothing bought to sell.");
-            return;
-        }
-
-        ReleaseSlot(state, slot, true);
-        ApplyAbilityLoadout(state);
+        ReleaseSlot(state, slot, option);
     }
 
-    private void ReleaseSlot(WarlockPlayerState state, int slot, bool refund, bool fullRefund = false)
+    private void ReleaseSlot(WarlockPlayerState state, int slot, int option)
     {
-        int choice = state.AbilityChoice[slot];
+        if (option < 0) option = state.AbilityLast[slot];
 
-        if (choice >= 0)
-            _api.SetPlayerTechLevel(state.Slot, UpgradeIdForAbility(slot, choice), 0);
-
-        if (refund && state.AbilitySpent[slot] > 0)
+        if (option < 0 || !state.HasAbility(slot, option))
         {
-            int refundGold = fullRefund ? state.AbilitySpent[slot] : state.AbilitySpent[slot] / 2;
-            AddGold(state, refundGold);
-            _api.SendMessageToPlayer(state.Slot, $"Sold slot {SlotKey(slot)} for {refundGold} gold.");
+            _api.SendMessageToPlayer(state.Slot, $"Nothing bought in {SlotKey(slot)} to sell.");
+            return;
         }
 
-        state.AbilityChoice[slot] = -1;
-        state.AbilityLevel[slot] = 1;
-        state.AbilitySpent[slot] = 0;
+        int key = AbilityKey(slot, option);
+        _api.SetPlayerTechLevel(state.Slot, UpgradeIdForAbility(slot, option), 0);
+
+        int refund = state.AbilitySpent[key] / 2;
+        AddGold(state, refund);
+        state.AbilityLevel[key] = 0;
+        state.AbilitySpent[key] = 0;
+        if (state.AbilityLast[slot] == option) state.AbilityLast[slot] = LastOwnedOption(state, slot);
+        ApplyAbilityLoadout(state);
+        _api.SendMessageToPlayer(state.Slot, $"Sold {AbilityLabel(state.Slot, slot, option)} for {refund} gold.");
+    }
+
+    private static int LastOwnedOption(WarlockPlayerState state, int slot)
+    {
+        for (int option = SlotOptionCount - 1; option >= 0; option--)
+            if (state.HasAbility(slot, option)) return option;
+        return -1;
     }
 }

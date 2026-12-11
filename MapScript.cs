@@ -20,16 +20,20 @@ public sealed class WallState
     public Vector3 Center;
     public float HalfLength;
     public float HalfWidth;
+    public float FootprintHalfLength;
+    public float FootprintHalfWidth;
     public float YawDegrees;
     public float ExpiresAt;
     public int Slot;
-    public Vector3[] Samples = Array.Empty<Vector3>();
     public int VfxHandle;
+    public int ObstacleHandle;
 }
 
 public sealed class PendingEffect
 {
     public float At;
+    public int Slot = -1;
+    public WarlockPhase Phase = WarlockPhase.Combat;
     public Action Action = static () => { };
 }
 
@@ -50,11 +54,15 @@ public sealed class WarlockPlayerState
     public float NextCollapseFeedbackAt;
     public float NextRingWarningAt;
     public bool OutsideRing;
-    public readonly int[] AbilityChoice = { -1, -1, -1, -1 };
-    public readonly int[] AbilityLevel = { 1, 1, 1, 1 };
-    public readonly int[] AbilitySpent = new int[4];
-    public int PassiveChoice = -1;
-    public int PassiveSpent;
+    public const int AbilityFamilyCount = 4;
+    public const int AbilityOptionCount = 5;
+    public const int PassiveCount = 5;
+    public readonly int[] AbilityLevel = new int[AbilityFamilyCount * AbilityOptionCount];
+    public readonly int[] AbilitySpent = new int[AbilityFamilyCount * AbilityOptionCount];
+    public readonly int[] AbilityLast = { -1, -1, -1, -1 };
+    public readonly bool[] PassiveOwned = new bool[PassiveCount];
+    public int PassiveGrantedRound;
+    public int RoundPassive = -1;
     public readonly bool[] Items = new bool[8];
     public readonly int[] ItemSpent = new int[8];
     public float AnchorUntil;
@@ -62,6 +70,8 @@ public sealed class WarlockPlayerState
     public bool AnchorActive;
     public bool PhoenixUsed;
     public bool LastEmberUsed;
+    public float LastEmberDrain;
+    public float NextArmorFlash;
     public float VeilUntil;
     public float ColossusUntil;
     public float ShieldUntil;
@@ -71,9 +81,17 @@ public sealed class WarlockPlayerState
     public float BeaconUntil;
     public Vector3 Beacon;
     public bool BeaconActive;
+    public int AnchorMark;
+    public int BeaconMark;
+    public bool VeilAura;
+    public bool PlateAura;
     public float SlowUntil;
     public float SlowPercent;
     public float RootUntil;
+    public bool HasAbility(int slot, int option) => AbilityLevel[slot * AbilityOptionCount + option] > 0;
+
+    public bool HasPassive(int option) => PassiveOwned[option];
+
     public int ItemCount
     {
         get
@@ -101,7 +119,7 @@ public partial class MapScript : IWasmModule
     private const float VentInterval = 14f;
     private const float VentTelegraphSeconds = 0.65f;
     private const float VentImpactRadius = 6f;
-    private const float StartingGold = 300f;
+    private const float StartingGold = 380f;
     private const float RoundGold = 220f;
     private const float KillGold = 60f;
     private const float CrownGold = 40f;
@@ -164,6 +182,7 @@ public partial class MapScript : IWasmModule
     private int _forgeWarningMask;
 
     private readonly Dictionary<int, UnitId[]> _booths = new();
+    private readonly Dictionary<int, int[]> _boothLabels = new();
     private readonly Dictionary<int, WarlockPlayerState> _playerStates = new();
     private readonly Dictionary<int, int> _heroSlots = new();
     private readonly List<WallState> _walls = new();
@@ -195,7 +214,7 @@ public partial class MapScript : IWasmModule
 
         StartForge(1);
 
-        _api.BroadcastMessage("Warlock: five rounds, three crowns. The lava ring closes each round and a Slag Rampart raises a wall you can walk around. Select a pedestal at your forge to buy, then knock your rivals into the lava.");
+        _api.BroadcastMessage("Warlock: five rounds, three crowns. The lava ring closes each round and a Slag Rampart raises a wall you can walk around. Five labelled pedestals stand around your forge: buy your kit from them, then knock your rivals into the lava. A random passive is handed to every warlock each round.");
     }
 
     public void Update(IGameAPI api, float delta)
@@ -213,7 +232,10 @@ public partial class MapScript : IWasmModule
             CheckForgeWarnings();
             TickBots(delta);
             if (_forgeClock <= 0f || AllReady())
+            {
+                ReconcileShop();
                 StartCombat();
+            }
         }
         else if (_phase == WarlockPhase.Combat)
         {
@@ -295,8 +317,12 @@ public partial class MapScript : IWasmModule
 
     private void RespawnHero(WarlockPlayerState state)
     {
+        state.VeilAura = false;
+        state.PlateAura = false;
+
         if (state.Hero.IsValid && !state.Hero.IsDead)
         {
+            _api.AttachPersistentAura(state.Hero, "none");
             _api.TeleportUnit(state.Hero, state.Forge);
             _api.SetUnitHealth(state.Hero, state.Hero.MaxHealth);
             _api.SetUnitMana(state.Hero, state.Hero.MaxMana);
@@ -331,11 +357,15 @@ public partial class MapScript : IWasmModule
             state.NextCollapseFeedbackAt = 0f;
             state.NextRingWarningAt = 0f;
             state.OutsideRing = false;
+            ClearAnchorMark(state);
+            ClearBeaconMark(state);
             state.AnchorActive = false;
             state.BeaconActive = false;
             state.VeilUntil = 0f;
             state.ColossusUntil = 0f;
             state.ShieldUntil = 0f;
+            state.VeilAura = false;
+            state.PlateAura = false;
             state.ShieldAmount = 0f;
             state.ShieldReflect = 0f;
             state.StunUntil = 0f;
@@ -344,6 +374,8 @@ public partial class MapScript : IWasmModule
             state.RootUntil = 0f;
             state.PhoenixUsed = false;
             state.LastEmberUsed = false;
+            state.LastEmberDrain = 0f;
+            GrantRoundPassive(state, round);
             AddGold(state, (int)(round == 1 ? StartingGold : RoundGold + state.Crowns * CrownGold));
 
             RespawnHero(state);
@@ -361,7 +393,7 @@ public partial class MapScript : IWasmModule
                 state.Forge.Z + ForgeCameraRadius);
             _api.PanPlayerCameraTo(state.Slot, state.Forge, 0f);
             _api.SetPlayerHudElementVisible(state.Slot, HudElement.Leaderboard, true);
-            _api.SendMessageToPlayer(state.Slot, $"Forge {round}/{RoundsToPlay}: select a pedestal to buy, or type -buy q1, -buy p3, -item 4, -up q, -sell q, -ready. The forge closes in {_forgeClock:0} seconds.");
+            _api.SendMessageToPlayer(state.Slot, $"Forge {round}/{RoundsToPlay}: five pedestals stand around your forge - Q, W, E and R for abilities and the crystal ITEMS pedestal. Select one to read what it sells and buy there; -buy q1, -item 4, -up q, -sell q and -ready also work. One passive is handed to you at random each round and stays with you. An ability costs {AbilityCosts[SlotQ]} gold in Q, {AbilityCosts[SlotW]} in W, {AbilityCosts[SlotE]} in E and {AbilityCosts[SlotR]} in R, and a level costs the same again. The forge closes in {_forgeClock:0} seconds.");
         }
 
         Broadcast($"Forge {round}/{RoundsToPlay}: buy your kit. The forge closes in {_forgeClock:0} seconds.");
@@ -407,7 +439,7 @@ public partial class MapScript : IWasmModule
             state.LastSafe = position;
             ApplyHeroStats(state.Slot, true);
             ApplyAbilityLoadout(state);
-            _api.SendMessageToPlayer(state.Slot, "Fight. The lava is the only line that matters.");
+            SendCombatStartMessage(state);
         }
 
         Broadcast("The forge closes.");
@@ -608,6 +640,8 @@ public partial class MapScript : IWasmModule
         _phase = WarlockPhase.Resolution;
         _resolutionClock = ResolutionSeconds;
         RestoreAllWalls();
+        ClearPending();
+        ClearHeroAuras();
 
         WarlockPlayerState? winner = null;
         if (alive.Count == 1)
@@ -679,6 +713,7 @@ public partial class MapScript : IWasmModule
         if (state.AnchorActive && _matchSeconds <= state.AnchorUntil)
         {
             state.AnchorActive = false;
+            ClearAnchorMark(state);
             Vector3 anchorLanding = StepOutOfWalls(state.AnchorPosition);
             _api.TeleportUnit(state.Hero, anchorLanding);
             _api.HealUnit(state.Hero, state.Hero.MaxHealth * 0.1f);
@@ -770,13 +805,24 @@ public partial class MapScript : IWasmModule
             }
 
             if (state.BeaconActive && _matchSeconds >= state.BeaconUntil)
+            {
                 state.BeaconActive = false;
+                ClearBeaconMark(state);
+            }
+
+            if (state.AnchorActive && _matchSeconds >= state.AnchorUntil)
+            {
+                state.AnchorActive = false;
+                ClearAnchorMark(state);
+            }
 
             if (state.ShieldAmount > 0f && _matchSeconds >= state.ShieldUntil)
             {
                 state.ShieldAmount = 0f;
                 state.ShieldReflect = 0f;
             }
+
+            SyncHeroAuras(state);
 
             if (refreshSafe && _phase == WarlockPhase.Combat && IsInsideCollapse(state.Hero.Position))
                 state.LastSafe = state.Hero.Position;
@@ -822,11 +868,23 @@ public partial class MapScript : IWasmModule
 
         foreach (WarlockPlayerState state in _playerStates.Values)
         {
-            if (state.Eliminated || state.PassiveChoice != PassiveCinderAura) continue;
-            if (!state.Hero.IsValid || state.Hero.IsDead) continue;
+            if (state.Eliminated || !state.Hero.IsValid || state.Hero.IsDead) continue;
 
-            foreach (UnitId enemy in EnemiesInRadius(state.Hero.Position, 6f, state.Slot))
-                _api.DealTypedDamage(state.Hero, enemy, 6f, "magic");
+            ApplyHeroAuraState(state, state.VeilAura, state.PlateAura);
+
+            if (state.HasPassive(PassiveCinderAura))
+            {
+                foreach (UnitId enemy in EnemiesInRadius(state.Hero.Position, 6f, state.Slot))
+                    _api.DealTypedDamage(state.Hero, enemy, 6f, "magic");
+            }
+
+            if (state.HasPassive(PassiveLastEmber))
+            {
+                float maxHealth = state.Hero.MaxHealth;
+                state.LastEmberDrain += maxHealth * LastEmberDecayPerSecond;
+                float ceiling = MathF.Max(1f, maxHealth - state.LastEmberDrain);
+                if (state.Hero.Health > ceiling) _api.SetUnitHealth(state.Hero, ceiling);
+            }
         }
     }
 
@@ -843,6 +901,12 @@ public partial class MapScript : IWasmModule
         {
             attacker.DamageDealt += amount;
             victim.Heat = MathF.Min(200f, victim.Heat + amount * 0.35f);
+
+            if (victim.HasPassive(PassiveMoltenSkin) && _matchSeconds >= victim.NextArmorFlash)
+            {
+                victim.NextArmorFlash = _matchSeconds + MoltenSkinFlashCooldownSeconds;
+                PlayPassiveFlash(victim, VfxIds.MoltenPlate, MoltenSkinSound);
+            }
 
             if (!_reflecting && victim.ShieldAmount > 0f && _matchSeconds <= victim.ShieldUntil && victim.ShieldReflect > 0f)
             {
@@ -867,7 +931,7 @@ public partial class MapScript : IWasmModule
             _api.SendMessageToPlayer(killer.Slot, $"Kill: {_api.GetPlayerName(victim.Slot)} is out. +{KillGold:0} gold.");
         }
 
-        if (_phase == WarlockPhase.Combat && victim.PassiveChoice == PassiveLastEmber && !victim.LastEmberUsed)
+        if (_phase == WarlockPhase.Combat && victim.HasPassive(PassiveLastEmber) && !victim.LastEmberUsed)
         {
             victim.LastEmberUsed = true;
             _heroSlots.Remove(deadUnitId);
@@ -879,6 +943,7 @@ public partial class MapScript : IWasmModule
             }
 
             _api.SetUnitHealth(victim.Hero, MathF.Max(1f, victim.Hero.MaxHealth * 0.15f));
+            victim.LastEmberDrain = MathF.Max(0f, victim.Hero.MaxHealth - victim.Hero.Health);
             _api.SetUnitInvulnerable(victim.Hero, true);
             _heroesToUnfreeze.Add((victim.Slot, _matchSeconds + 2f));
             _api.CreateFloatingText("Last Ember", emberLanding + new Vector3(0f, 2.4f, 0f), HealColor, 1.2f);
@@ -886,6 +951,7 @@ public partial class MapScript : IWasmModule
             return;
         }
 
+        _heroSlots.Remove(deadUnitId);
         Eliminate(victim, "was knocked out");
     }
 
@@ -912,6 +978,13 @@ public partial class MapScript : IWasmModule
         state.Eliminated = true;
         state.AnchorActive = false;
         state.BeaconActive = false;
+        state.VeilAura = false;
+        state.PlateAura = false;
+        ClearAnchorMark(state);
+        ClearBeaconMark(state);
+
+        if (state.Hero.IsValid)
+            _heroSlots.Remove(state.Hero.UniqueId);
 
         if (state.Hero.IsValid && !state.Hero.IsDead)
             _api.DestroyUnit(state.Hero, false, false);
@@ -950,7 +1023,7 @@ public partial class MapScript : IWasmModule
 
         if (text.Equals("-help", StringComparison.OrdinalIgnoreCase))
         {
-            _api.SendMessageToPlayer(slot, "Commands: select a forge pedestal to buy, or -buy q1..q5 / w1..w5 / e1..e5 / r1..r5 / p1..p5, -up q|w|e|r, -item 1..8, -sell q|w|e|r|p, -ready. A (Ember Shove) knocks rivals out of the arena.");
+            _api.SendMessageToPlayer(slot, "Commands: select a labelled forge pedestal to buy, or -buy q1..q5 / w1..w5 / e1..e5 / r1..r5 / p1..p5, -up q or -up q2, -item 1..8, -sell q|w|e|r|p, -ready. Every ability and passive you buy stays with you. P (Ember Shove) knocks rivals out of the arena.");
             return;
         }
 
@@ -995,10 +1068,15 @@ public partial class MapScript : IWasmModule
     {
         for (int i = _pending.Count - 1; i >= 0; i--)
         {
-            if (_matchSeconds < _pending[i].At) continue;
-            Action action = _pending[i].Action;
+            PendingEffect pending = _pending[i];
+            if (_matchSeconds < pending.At) continue;
+
             _pending.RemoveAt(i);
-            action();
+
+            if (_phase != pending.Phase) continue;
+            if (pending.Slot >= 0 && StateOf(pending.Slot)?.Eliminated == true) continue;
+
+            pending.Action();
         }
     }
 
@@ -1011,35 +1089,10 @@ public partial class MapScript : IWasmModule
             WallState wall = _walls[i];
             if (_matchSeconds < wall.ExpiresAt) continue;
 
-            _api.SetOrientedRegionPathing(wall.Center.X, wall.Center.Z, wall.HalfLength, wall.HalfWidth, wall.YawDegrees, PathingFlags.Ground, false);
+            _api.RemoveRouteObstacle(wall.ObstacleHandle);
             _api.DestroyWorldVfx(wall.VfxHandle);
             _walls.RemoveAt(i);
-
-            foreach (WallState standing in _walls)
-                _api.SetOrientedRegionPathing(standing.Center.X, standing.Center.Z, standing.HalfLength, standing.HalfWidth, standing.YawDegrees, PathingFlags.Ground, true);
-
-            foreach (Vector3 sample in wall.Samples)
-            {
-                if (_api.IsPointPassable(sample.X, sample.Z, PathingFlags.Ground)) continue;
-                if (CoveredByStandingWall(sample)) continue;
-                _api.BroadcastMessage($"Warlock: wall restore at ({sample.X:0.#}, {sample.Z:0.#}) did not reopen the ground.");
-                throw new InvalidOperationException("Warlock wall restoration failed to reopen passable ground.");
-            }
         }
-    }
-
-    private bool CoveredByStandingWall(Vector3 point)
-    {
-        foreach (WallState wall in _walls)
-        {
-            WallFrame(wall, out Vector2 lengthAxis, out Vector2 widthAxis);
-            Vector2 offset = new(point.X - wall.Center.X, point.Z - wall.Center.Z);
-            if (MathF.Abs(Vector2.Dot(offset, lengthAxis)) > wall.HalfLength) continue;
-            if (MathF.Abs(Vector2.Dot(offset, widthAxis)) > wall.HalfWidth) continue;
-            return true;
-        }
-
-        return false;
     }
 
     private void SweepStandingWalls()
@@ -1050,7 +1103,7 @@ public partial class MapScript : IWasmModule
         {
             if (wall.ExpiresAt <= _matchSeconds) continue;
 
-            foreach (UnitId unit in _api.GetUnitsInRadius(wall.Center, wall.HalfLength + wall.HalfWidth + PushBodyRadius))
+            foreach (UnitId unit in _api.GetUnitsInRadius(wall.Center, wall.FootprintHalfLength + wall.FootprintHalfWidth + PushBodyRadius))
             {
                 if (!unit.IsValid || unit.IsDead) continue;
                 if (!InsideWallFootprint(wall, unit.Position)) continue;
@@ -1069,7 +1122,26 @@ public partial class MapScript : IWasmModule
         if (!ShoveOutOfWall(unit, wall)) return false;
 
         _joltedBodies.Add(new JoltedBody { Unit = unit, Wall = wall });
+        Schedule(ShoveVerifySeconds, () => VerifyShove(unit, wall));
         return true;
+    }
+
+    private void ForgetJoltedBody(UnitId unit, WallState wall)
+    {
+        for (int index = _joltedBodies.Count - 1; index >= 0; index--)
+        {
+            JoltedBody jolted = _joltedBodies[index];
+            if (jolted.Wall != wall || jolted.Unit.UniqueId != unit.UniqueId) continue;
+            _joltedBodies.RemoveAt(index);
+        }
+    }
+
+    private bool HasFlippedShove(UnitId unit, WallState wall)
+    {
+        foreach (JoltedBody jolted in _joltedBodies)
+            if (jolted.Wall == wall && jolted.Unit.UniqueId == unit.UniqueId) return jolted.Flipped;
+
+        return false;
     }
 
     private bool WasJoltedOutOfWall(UnitId unit, WallState wall)
@@ -1104,21 +1176,33 @@ public partial class MapScript : IWasmModule
     {
         public UnitId Unit;
         public WallState? Wall;
+        public bool Flipped;
     }
 
     private static bool InsideWallFootprint(WallState wall, Vector3 point)
     {
         WallFrame(wall, out Vector2 lengthAxis, out Vector2 widthAxis);
         Vector2 offset = new(point.X - wall.Center.X, point.Z - wall.Center.Z);
-        if (MathF.Abs(Vector2.Dot(offset, lengthAxis)) > wall.HalfLength) return false;
-        return MathF.Abs(Vector2.Dot(offset, widthAxis)) <= wall.HalfWidth;
+        if (MathF.Abs(Vector2.Dot(offset, lengthAxis)) > wall.FootprintHalfLength) return false;
+        return MathF.Abs(Vector2.Dot(offset, widthAxis)) <= wall.FootprintHalfWidth;
+    }
+
+    private void ClearHeroAuras()
+    {
+        foreach (WarlockPlayerState state in _playerStates.Values)
+        {
+            ClearAnchorMark(state);
+            ClearBeaconMark(state);
+            if (state.Hero.IsValid && !state.Hero.IsDead)
+                _api.AttachPersistentAura(state.Hero, "none");
+        }
     }
 
     private void RestoreAllWalls()
     {
         foreach (WallState wall in _walls)
         {
-            _api.SetOrientedRegionPathing(wall.Center.X, wall.Center.Z, wall.HalfLength, wall.HalfWidth, wall.YawDegrees, PathingFlags.Ground, false);
+            _api.RemoveRouteObstacle(wall.ObstacleHandle);
             _api.DestroyWorldVfx(wall.VfxHandle);
         }
 

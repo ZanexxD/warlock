@@ -21,6 +21,8 @@
     "CameraBoundsRight": 160,
     "CameraBoundsTop": -160,
     "CameraBoundsBottom": 160,
+    "SkyboxPath": null,
+    "GrassVisibilityRange": null,
     "LoadingImage": null,
     "LoadingMusic": null,
     "LoadingTitle": null,
@@ -6090,19 +6092,13 @@
         "Sounds": null,
         "StartingItems": null,
         "ShopItems": null,
-        "Upgrades": [
-          "upgrade/warlock_p1",
-          "upgrade/warlock_p2",
-          "upgrade/warlock_p3",
-          "upgrade/warlock_p4",
-          "upgrade/warlock_p5"
-        ],
+        "Upgrades": [],
         "StatusEffects": null,
         "SoundEvents": null,
         "ConstructionRange": 4,
         "TemplateID": "building/earth_element",
         "Name": "Forge of Grit (Passives)",
-        "Description": "One passive for the rest of the match. Buying a second one sells the first at half price.",
+        "Description": "The passive altar. One passive is handed to every warlock at random at the start of each round, free, and no passive is ever given twice.",
         "ModelPath": "dragon_breath.rtex",
         "PortraitModelPath": "",
         "IconPath": null,
@@ -6199,7 +6195,7 @@
         "ConstructionRange": 4,
         "TemplateID": "building/fire_element",
         "Name": "Forge of Ruin (R)",
-        "Description": "The five R abilities. Buy one, then pay the card price again to level it to 3.",
+        "Description": "The five R abilities, on keys J, K, L, N and M. Buy one, then pay the card price again to level it to 3.",
         "ModelPath": "dragon_breath.rtex",
         "PortraitModelPath": "",
         "IconPath": null,
@@ -6296,7 +6292,7 @@
         "ConstructionRange": 4,
         "TemplateID": "building/water_element",
         "Name": "Forge of Veil (E)",
-        "Description": "The five E abilities. Buy one, then pay the card price again to level it to 3.",
+        "Description": "The five E abilities, on keys T, Y, U, I and O. Buy one, then pay the card price again to level it to 3.",
         "ModelPath": "dragon_breath.rtex",
         "PortraitModelPath": "",
         "IconPath": null,
@@ -6393,7 +6389,7 @@
         "ConstructionRange": 4,
         "TemplateID": "building/altar",
         "Name": "Forge of Ash (Q)",
-        "Description": "The five Q abilities. Buy one, then pay the card price again to level it to 3.",
+        "Description": "The five Q abilities, on keys S, D, F, G and H. Buy one, then pay the card price again to level it to 3.",
         "ModelPath": "clock_tower_building.rmesh",
         "PortraitModelPath": null,
         "IconPath": null,
@@ -6490,7 +6486,7 @@
         "ConstructionRange": 4,
         "TemplateID": "building/blacksmith",
         "Name": "Forge of Cinder (W)",
-        "Description": "The five W abilities. Buy one, then pay the card price again to level it to 3.",
+        "Description": "The five W abilities, on keys Z, X, C, V and B. Buy one, then pay the card price again to level it to 3.",
         "ModelPath": "timber_framed_house.rmesh",
         "PortraitModelPath": null,
         "IconPath": null,
@@ -7622,7 +7618,7 @@
       {
         "TemplateID": "ability/cinder_ash_lance",
         "Name": "Ash Lance",
-        "Description": "Hurls a lance of ash in a line. 45/65/85 damage and 4/5/6 knockback.",
+        "Description": "Costs 153 gold per level, up to level 3. Hurls a lance of ash in a line. 45/65/85 damage and 4/5/6 knockback. It strikes every enemy in the band it crosses, whatever its height in the arena.",
         "Role": null,
         "AbilityType": "target_spell",
         "IconPath": "fire_spear.rtex",
@@ -7634,20 +7630,28 @@
         "TargetRange": 0,
         "VisualEffect": "Assets/vfx_spritesheets/fire_lance_sheet.rtex",
         "ProjectileId": null,
-        "CastSound": "fireball.raud",
+        "CastSound": "",
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 0,
+        "Preview": {
+          "Range": 12,
+          "Length": 0,
+          "Width": 0,
+          "YawDegrees": 0,
+          "MaxDistance": 0,
+          "MinDistance": 0
+        },
         "Effects": null,
         "GridX": 0,
         "GridY": 0,
-        "Hotkey": "Q",
+        "Hotkey": "S",
         "Attribution_ImportedFromMap": null
       },
       {
         "TemplateID": "ability/cinder_hook_of_slag",
         "Name": "Hook of Slag",
-        "Description": "A slag hook bites the first enemy in a line. 30/45/60 damage and pulls 6/7/8.",
+        "Description": "Costs 153 gold per level, up to level 3. A slag hook bites the first enemy in a line. 30/45/60 damage and pulls 6/7/8.",
         "Role": null,
         "AbilityType": "target_spell",
         "IconPath": "flame_trident_1.rtex",
@@ -7659,20 +7663,28 @@
         "TargetRange": 0,
         "VisualEffect": "Assets/vfx_spritesheets/obsidian_edge_sheet.rtex",
         "ProjectileId": null,
-        "CastSound": "chain_link_rattle.raud",
+        "CastSound": "",
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 0,
+        "Preview": {
+          "Range": 12,
+          "Length": 0,
+          "Width": 0,
+          "YawDegrees": 0,
+          "MaxDistance": 0,
+          "MinDistance": 0
+        },
         "Effects": null,
         "GridX": 0,
         "GridY": 0,
-        "Hotkey": "Q",
+        "Hotkey": "D",
         "Attribution_ImportedFromMap": null
       },
       {
         "TemplateID": "ability/cinder_emberstep",
         "Name": "Emberstep",
-        "Description": "Blinks 6.5 units and scorches the trail for 12/18/24.",
+        "Description": "Costs 153 gold per level, up to level 3. Blinks 6.5 units and scorches the trail for 12/18/24.",
         "Role": null,
         "AbilityType": "target_spell",
         "IconPath": "magic_boots.rtex",
@@ -7684,20 +7696,28 @@
         "TargetRange": 0,
         "VisualEffect": "Assets/vfx_spritesheets/blaze_streak_sheet.rtex",
         "ProjectileId": null,
-        "CastSound": "blade_slash_whoosh.raud",
+        "CastSound": "",
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 0,
+        "Preview": {
+          "Range": 9,
+          "Length": 0,
+          "Width": 0,
+          "YawDegrees": 0,
+          "MaxDistance": 0,
+          "MinDistance": 0
+        },
         "Effects": null,
         "GridX": 0,
         "GridY": 0,
-        "Hotkey": "Q",
+        "Hotkey": "F",
         "Attribution_ImportedFromMap": null
       },
       {
         "TemplateID": "ability/cinder_quake_palm",
         "Name": "Quake Palm",
-        "Description": "A palm shockwave in a cone. 35/50/65 damage and 7/9/11 knockback.",
+        "Description": "Costs 153 gold per level, up to level 3. A palm shockwave in a cone. 35/50/65 damage and 7/9/11 knockback.",
         "Role": null,
         "AbilityType": "instant_spell",
         "IconPath": "electric_punch.rtex",
@@ -7709,20 +7729,21 @@
         "TargetRange": 0,
         "VisualEffect": "Assets/vfx_spritesheets/thunder_clap_sheet.rtex",
         "ProjectileId": null,
-        "CastSound": "earthquake_shock_thud.raud",
+        "CastSound": "",
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 5,
+        "Preview": null,
         "Effects": null,
         "GridX": 0,
         "GridY": 0,
-        "Hotkey": "Q",
+        "Hotkey": "G",
         "Attribution_ImportedFromMap": null
       },
       {
         "TemplateID": "ability/cinder_slag_bloom",
         "Name": "Slag Bloom",
-        "Description": "A delayed bloom of slag. 50/70/90 damage and 6/7/8 knockback after 0.8s.",
+        "Description": "Costs 153 gold per level, up to level 3. A delayed bloom of slag. 50/70/90 damage and 6/7/8 knockback after 0.8s.",
         "Role": null,
         "AbilityType": "target_spell",
         "IconPath": "volcanic_earthshot.rtex",
@@ -7734,20 +7755,28 @@
         "TargetRange": 0,
         "VisualEffect": "Assets/vfx_spritesheets/magma_orb_sheet.rtex",
         "ProjectileId": null,
-        "CastSound": "fireball_blast_roar.raud",
+        "CastSound": "",
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 3.2,
+        "Preview": {
+          "Range": 10,
+          "Length": 0,
+          "Width": 0,
+          "YawDegrees": 0,
+          "MaxDistance": 0,
+          "MinDistance": 0
+        },
         "Effects": null,
         "GridX": 0,
         "GridY": 0,
-        "Hotkey": "Q",
+        "Hotkey": "H",
         "Attribution_ImportedFromMap": null
       },
       {
         "TemplateID": "ability/cinder_anvil_fist",
         "Name": "Anvil Fist",
-        "Description": "A molten punch. 55/80/105 damage and 9/11/13 knockback.",
+        "Description": "Costs 160 gold per level, up to level 3. A molten punch. 55/80/105 damage and 9/11/13 knockback.",
         "Role": null,
         "AbilityType": "instant_spell",
         "IconPath": "fire_power_punch.rtex",
@@ -7759,20 +7788,21 @@
         "TargetRange": 0,
         "VisualEffect": "Assets/vfx_spritesheets/rock_burst_sheet.rtex",
         "ProjectileId": null,
-        "CastSound": "mace_impact_heavy.raud",
+        "CastSound": "",
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 3.4,
+        "Preview": null,
         "Effects": null,
         "GridX": 1,
         "GridY": 0,
-        "Hotkey": "W",
+        "Hotkey": "Z",
         "Attribution_ImportedFromMap": null
       },
       {
         "TemplateID": "ability/cinder_slag_rampart",
         "Name": "Slag Rampart",
-        "Description": "Raises a wall that blocks ground movement for 3.5/4/4.5s.",
+        "Description": "Costs 160 gold per level, up to level 3. Raises a slag wall about 9 m long and 3.1 m tall that blocks ground movement for 12/14/16s and shoves clear anyone caught inside it.",
         "Role": null,
         "AbilityType": "target_spell",
         "IconPath": "stone_forge.rtex",
@@ -7782,22 +7812,30 @@
         "CostStone": 0,
         "Cooldown": 16,
         "TargetRange": 0,
-        "VisualEffect": "Assets/vfx_spritesheets/iron_wall_sheet.rtex",
+        "VisualEffect": "",
         "ProjectileId": null,
-        "CastSound": "wall_mortar_crumble.raud",
+        "CastSound": "",
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 0,
+        "Preview": {
+          "Range": 10,
+          "Length": 9,
+          "Width": 2,
+          "YawDegrees": 90,
+          "MaxDistance": 0,
+          "MinDistance": 2
+        },
         "Effects": null,
         "GridX": 1,
         "GridY": 0,
-        "Hotkey": "W",
+        "Hotkey": "X",
         "Attribution_ImportedFromMap": null
       },
       {
         "TemplateID": "ability/cinder_cinder_chain",
         "Name": "Cinder Chain",
-        "Description": "Chains nearby enemies inward for 25/35/45 and slows them by 30%.",
+        "Description": "Costs 160 gold per level, up to level 3. Chains nearby enemies inward for 25/35/45 and slows them by 30%.",
         "Role": null,
         "AbilityType": "instant_spell",
         "IconPath": "lightning_gem.rtex",
@@ -7809,20 +7847,21 @@
         "TargetRange": 0,
         "VisualEffect": "Assets/vfx_spritesheets/wild_arc_sheet.rtex",
         "ProjectileId": null,
-        "CastSound": "chain_lightning.raud",
+        "CastSound": "",
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 5.5,
+        "Preview": null,
         "Effects": null,
         "GridX": 1,
         "GridY": 0,
-        "Hotkey": "W",
+        "Hotkey": "C",
         "Attribution_ImportedFromMap": null
       },
       {
         "TemplateID": "ability/cinder_vent_ride",
         "Name": "Vent Ride",
-        "Description": "Rides a vent 8 units and erupts at the origin for 40/55/70.",
+        "Description": "Costs 160 gold per level, up to level 3. Rides a vent 8 units and erupts at the origin for 40/55/70.",
         "Role": null,
         "AbilityType": "target_spell",
         "IconPath": "fire_elemental_2.rtex",
@@ -7834,20 +7873,28 @@
         "TargetRange": 0,
         "VisualEffect": "Assets/vfx_spritesheets/wind_shear_sheet.rtex",
         "ProjectileId": null,
-        "CastSound": "earthquake_thump_rumble.raud",
+        "CastSound": "",
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 3,
+        "Preview": {
+          "Range": 9,
+          "Length": 0,
+          "Width": 0,
+          "YawDegrees": 0,
+          "MaxDistance": 0,
+          "MinDistance": 0
+        },
         "Effects": null,
         "GridX": 1,
         "GridY": 0,
-        "Hotkey": "W",
+        "Hotkey": "V",
         "Attribution_ImportedFromMap": null
       },
       {
         "TemplateID": "ability/cinder_cinder_mend",
         "Name": "Cinder Mend",
-        "Description": "Heals 12/16/20% maximum health and burns nearby enemies for 25/40/55.",
+        "Description": "Costs 160 gold per level, up to level 3. Heals 12/16/20% maximum health and burns nearby enemies for 25/40/55.",
         "Role": null,
         "AbilityType": "instant_spell",
         "IconPath": "divine_flame.rtex",
@@ -7859,20 +7906,21 @@
         "TargetRange": 0,
         "VisualEffect": "Assets/vfx_spritesheets/light_burst_sheet.rtex",
         "ProjectileId": null,
-        "CastSound": "healing_glow_pulse.raud",
+        "CastSound": "",
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 4,
+        "Preview": null,
         "Effects": null,
         "GridX": 1,
         "GridY": 0,
-        "Hotkey": "W",
+        "Hotkey": "B",
         "Attribution_ImportedFromMap": null
       },
       {
         "TemplateID": "ability/cinder_ash_veil",
         "Name": "Ash Veil",
-        "Description": "Gains armor, speed and 15/20/25% knockback resistance for 2.5s.",
+        "Description": "Costs 173 gold per level, up to level 3. Gains armor, speed and 15/20/25% knockback resistance for 2.5s.",
         "Role": null,
         "AbilityType": "instant_spell",
         "IconPath": "magic_shield_3.rtex",
@@ -7884,20 +7932,21 @@
         "TargetRange": 0,
         "VisualEffect": "Assets/vfx_spritesheets/ash_veil_sheet.rtex",
         "ProjectileId": null,
-        "CastSound": "forest_wind_rustle.raud",
+        "CastSound": "",
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 0,
+        "Preview": null,
         "Effects": null,
         "GridX": 2,
         "GridY": 0,
-        "Hotkey": "E",
+        "Hotkey": "T",
         "Attribution_ImportedFromMap": null
       },
       {
         "TemplateID": "ability/cinder_molten_plate",
         "Name": "Molten Plate",
-        "Description": "A 100/150/200 shield for 5s that reflects knockback and 10/15/20 damage.",
+        "Description": "Costs 173 gold per level, up to level 3. A 100/150/200 shield for 5s that reflects knockback and 10/15/20 damage.",
         "Role": null,
         "AbilityType": "instant_spell",
         "IconPath": "crystal_shield.rtex",
@@ -7909,20 +7958,21 @@
         "TargetRange": 0,
         "VisualEffect": "Assets/vfx_spritesheets/iron_shield_sheet.rtex",
         "ProjectileId": null,
-        "CastSound": "armor_jingle_metal.raud",
+        "CastSound": "",
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 0,
+        "Preview": null,
         "Effects": null,
         "GridX": 2,
         "GridY": 0,
-        "Hotkey": "E",
+        "Hotkey": "Y",
         "Attribution_ImportedFromMap": null
       },
       {
         "TemplateID": "ability/cinder_grave_anchor",
         "Name": "Grave Anchor",
-        "Description": "Anchors for 6s. The first ring-out returns the caster and heals 10%.",
+        "Description": "Costs 173 gold per level, up to level 3. Anchors for 6s. The first ring-out returns the caster and heals 10%.",
         "Role": null,
         "AbilityType": "instant_spell",
         "IconPath": "ancient_pool.rtex",
@@ -7934,20 +7984,21 @@
         "TargetRange": 0,
         "VisualEffect": "Assets/vfx_spritesheets/rune_mark_sheet.rtex",
         "ProjectileId": null,
-        "CastSound": "chainmail_chafe_rattle.raud",
+        "CastSound": "",
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 0,
+        "Preview": null,
         "Effects": null,
         "GridX": 2,
         "GridY": 0,
-        "Hotkey": "E",
+        "Hotkey": "U",
         "Attribution_ImportedFromMap": null
       },
       {
         "TemplateID": "ability/cinder_searing_brand",
         "Name": "Searing Brand",
-        "Description": "Brands the first enemy in a zone for 35/50/65 and a 40% slow.",
+        "Description": "Costs 173 gold per level, up to level 3. Brands the first enemy in a zone for 35/50/65 and a 40% slow.",
         "Role": null,
         "AbilityType": "target_spell",
         "IconPath": "flaming_skull_1.rtex",
@@ -7959,20 +8010,28 @@
         "TargetRange": 0,
         "VisualEffect": "Assets/vfx_spritesheets/sun_scorch_sheet.rtex",
         "ProjectileId": null,
-        "CastSound": "burning_torch_crackle.raud",
+        "CastSound": "",
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 3.5,
+        "Preview": {
+          "Range": 10,
+          "Length": 0,
+          "Width": 0,
+          "YawDegrees": 0,
+          "MaxDistance": 0,
+          "MinDistance": 0
+        },
         "Effects": null,
         "GridX": 2,
         "GridY": 0,
-        "Hotkey": "E",
+        "Hotkey": "I",
         "Attribution_ImportedFromMap": null
       },
       {
         "TemplateID": "ability/cinder_ember_recall",
         "Name": "Ember Recall",
-        "Description": "Leaves a beacon for 6s. Recast to return to it.",
+        "Description": "Costs 173 gold per level, up to level 3. Leaves a beacon for 6s. Recast to return to it.",
         "Role": null,
         "AbilityType": "instant_spell",
         "IconPath": "clock.rtex",
@@ -7984,20 +8043,21 @@
         "TargetRange": 0,
         "VisualEffect": "Assets/vfx_spritesheets/void_gate_sheet.rtex",
         "ProjectileId": null,
-        "CastSound": "holy_light_beam.raud",
+        "CastSound": "",
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 0,
+        "Preview": null,
         "Effects": null,
         "GridX": 2,
         "GridY": 0,
-        "Hotkey": "E",
+        "Hotkey": "O",
         "Attribution_ImportedFromMap": null
       },
       {
         "TemplateID": "ability/cinder_anvil_from_heaven",
         "Name": "Anvil From Heaven",
-        "Description": "Calls a meteor after 1.2s for 90/130/170 and 12/15/18 knockback.",
+        "Description": "Costs 200 gold per level, up to level 3. Calls a meteor after 1.2s for 90/130/170 and 12/15/18 knockback.",
         "Role": null,
         "AbilityType": "target_spell",
         "IconPath": "meteor_strike.rtex",
@@ -8009,20 +8069,28 @@
         "TargetRange": 0,
         "VisualEffect": "Assets/vfx_spritesheets/star_fall_sheet.rtex",
         "ProjectileId": null,
-        "CastSound": "earthquake_shock_impact.raud",
+        "CastSound": "",
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 5,
+        "Preview": {
+          "Range": 14,
+          "Length": 0,
+          "Width": 0,
+          "YawDegrees": 0,
+          "MaxDistance": 0,
+          "MinDistance": 0
+        },
         "Effects": null,
         "GridX": 3,
         "GridY": 0,
-        "Hotkey": "R",
+        "Hotkey": "J",
         "Attribution_ImportedFromMap": null
       },
       {
         "TemplateID": "ability/cinder_slag_tide",
         "Name": "Slag Tide",
-        "Description": "A tide of slag for 70/100/130 and 7/9/11 knockback.",
+        "Description": "Costs 200 gold per level, up to level 3. A tide of slag for 70/100/130 and 7/9/11 knockback.",
         "Role": null,
         "AbilityType": "target_spell",
         "IconPath": "blue_energy_tornado.rtex",
@@ -8034,20 +8102,28 @@
         "TargetRange": 0,
         "VisualEffect": "Assets/vfx_spritesheets/lava_flash_sheet.rtex",
         "ProjectileId": null,
-        "CastSound": "rocky_ground_crack.raud",
+        "CastSound": "",
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 9,
+        "Preview": {
+          "Range": 12,
+          "Length": 0,
+          "Width": 0,
+          "YawDegrees": 0,
+          "MaxDistance": 0,
+          "MinDistance": 0
+        },
         "Effects": null,
         "GridX": 3,
         "GridY": 0,
-        "Hotkey": "R",
+        "Hotkey": "K",
         "Attribution_ImportedFromMap": null
       },
       {
         "TemplateID": "ability/cinder_pit_answers",
         "Name": "The Pit Answers",
-        "Description": "Swaps places with an enemy, stuns for 0.3s and deals 40/60/80.",
+        "Description": "Costs 200 gold per level, up to level 3. Swaps places with an enemy, stuns for 0.3s and deals 40/60/80.",
         "Role": null,
         "AbilityType": "target_spell",
         "IconPath": "cosmic_orb.rtex",
@@ -8059,20 +8135,28 @@
         "TargetRange": 0,
         "VisualEffect": "Assets/vfx_spritesheets/void_touch_sheet.rtex",
         "ProjectileId": null,
-        "CastSound": "petrify_stone_crack.raud",
+        "CastSound": "",
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 0,
+        "Preview": {
+          "Range": 12,
+          "Length": 0,
+          "Width": 0,
+          "YawDegrees": 0,
+          "MaxDistance": 0,
+          "MinDistance": 0
+        },
         "Effects": null,
         "GridX": 3,
         "GridY": 0,
-        "Hotkey": "R",
+        "Hotkey": "L",
         "Attribution_ImportedFromMap": null
       },
       {
         "TemplateID": "ability/cinder_colossus_of_slag",
         "Name": "Colossus of Slag",
-        "Description": "Grows for 8s: more health, size and 30/40/50% knockback resistance.",
+        "Description": "Costs 200 gold per level, up to level 3. Grows for 8s: more health, size and 30/40/50% knockback resistance.",
         "Role": null,
         "AbilityType": "instant_spell",
         "IconPath": "stone_lich.rtex",
@@ -8084,20 +8168,21 @@
         "TargetRange": 0,
         "VisualEffect": "Assets/vfx_spritesheets/earth_core_sheet.rtex",
         "ProjectileId": null,
-        "CastSound": "battle_shout_roar.raud",
+        "CastSound": "",
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 0,
+        "Preview": null,
         "Effects": null,
         "GridX": 3,
         "GridY": 0,
-        "Hotkey": "R",
+        "Hotkey": "N",
         "Attribution_ImportedFromMap": null
       },
       {
         "TemplateID": "ability/cinder_caldera_break",
         "Name": "Caldera Break",
-        "Description": "Roots for 1.5s, then erupts for 100/140/180 and 11/13/15 knockback.",
+        "Description": "Costs 200 gold per level, up to level 3. Roots for 1.5s, then erupts for 100/140/180 and 11/13/15 knockback.",
         "Role": null,
         "AbilityType": "instant_spell",
         "IconPath": "energy_explosion.rtex",
@@ -8109,14 +8194,15 @@
         "TargetRange": 0,
         "VisualEffect": "Assets/vfx_spritesheets/stone_burst_sheet.rtex",
         "ProjectileId": null,
-        "CastSound": "hammer_crush_stone.raud",
+        "CastSound": "",
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 8,
+        "Preview": null,
         "Effects": null,
         "GridX": 3,
         "GridY": 0,
-        "Hotkey": "R",
+        "Hotkey": "M",
         "Attribution_ImportedFromMap": null
       },
       {
@@ -8138,6 +8224,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 4,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "heal",
@@ -8182,6 +8269,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 2,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "damage",
@@ -8226,6 +8314,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 3,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "heal",
@@ -8270,6 +8359,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 5,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "damage",
@@ -8314,6 +8404,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 3,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "heal",
@@ -8358,6 +8449,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 3,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "heal",
@@ -8402,6 +8494,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 5,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "damage",
@@ -8446,6 +8539,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 3,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "heal",
@@ -8490,6 +8584,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 2,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "damage",
@@ -8534,6 +8629,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 2,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "damage",
@@ -8578,6 +8674,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 5,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "damage",
@@ -8622,6 +8719,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 3,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "heal",
@@ -8666,6 +8764,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 5,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "damage",
@@ -8710,6 +8809,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 2.5,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "heal",
@@ -8754,6 +8854,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 5,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "damage",
@@ -8798,6 +8899,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 4,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "damage",
@@ -8842,6 +8944,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 3,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "heal",
@@ -8886,6 +8989,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 2,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "damage",
@@ -8930,6 +9034,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 5,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "damage",
@@ -8974,6 +9079,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 2,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "damage",
@@ -9018,6 +9124,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 3,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "heal",
@@ -9062,6 +9169,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 2,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "damage",
@@ -9106,6 +9214,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 3,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "heal",
@@ -9150,6 +9259,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 3,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "heal",
@@ -9194,6 +9304,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 3,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "heal",
@@ -9238,6 +9349,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 2,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "damage",
@@ -9282,6 +9394,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 4,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "heal",
@@ -9326,6 +9439,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 2,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "damage",
@@ -9370,6 +9484,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 5,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "damage",
@@ -9414,6 +9529,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 5,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "damage",
@@ -9458,6 +9574,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 2,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "damage",
@@ -9502,6 +9619,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 5,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "damage",
@@ -9546,6 +9664,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 3,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "heal",
@@ -9590,6 +9709,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 2,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "damage",
@@ -9634,6 +9754,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 2,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "damage",
@@ -9678,6 +9799,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 2,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "damage",
@@ -9722,6 +9844,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 3,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "heal",
@@ -9766,6 +9889,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 3,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "heal",
@@ -9810,6 +9934,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 2,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "damage",
@@ -9854,6 +9979,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 5,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "damage",
@@ -9898,6 +10024,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 5,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "damage",
@@ -9942,6 +10069,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 2,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "damage",
@@ -9986,6 +10114,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 5,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "damage",
@@ -10030,6 +10159,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 5,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "damage",
@@ -10074,6 +10204,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 2,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "damage",
@@ -10118,6 +10249,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 5,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "damage",
@@ -10162,6 +10294,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 3,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "heal",
@@ -10206,6 +10339,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 2,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "damage",
@@ -10250,6 +10384,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 5,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "damage",
@@ -10294,6 +10429,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 2,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "damage",
@@ -10338,6 +10474,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 3,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "heal",
@@ -10382,6 +10519,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 5,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "damage",
@@ -10426,6 +10564,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 3,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "heal",
@@ -10470,6 +10609,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 2,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "damage",
@@ -10514,6 +10654,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 5,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "damage",
@@ -10558,6 +10699,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 5,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "damage",
@@ -10602,6 +10744,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 2,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "damage",
@@ -10646,6 +10789,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 2,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "damage",
@@ -10690,6 +10834,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 5,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "damage",
@@ -10734,6 +10879,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 5,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "damage",
@@ -10778,6 +10924,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 3,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "heal",
@@ -10822,6 +10969,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 2,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "damage",
@@ -10866,6 +11014,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 3,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "heal",
@@ -10910,6 +11059,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 3,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "heal",
@@ -10954,6 +11104,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 0,
+        "Preview": null,
         "Effects": null,
         "GridX": 0,
         "GridY": 1,
@@ -10979,6 +11130,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 0,
+        "Preview": null,
         "Effects": null,
         "GridX": 1,
         "GridY": 1,
@@ -11004,6 +11156,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 0,
+        "Preview": null,
         "Effects": null,
         "GridX": 2,
         "GridY": 1,
@@ -11029,6 +11182,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 0,
+        "Preview": null,
         "Effects": null,
         "GridX": 3,
         "GridY": 1,
@@ -11054,6 +11208,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 0,
+        "Preview": null,
         "Effects": null,
         "GridX": 0,
         "GridY": 2,
@@ -11079,6 +11234,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 0,
+        "Preview": null,
         "Effects": null,
         "GridX": 0,
         "GridY": 0,
@@ -11104,6 +11260,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 3.5,
+        "Preview": null,
         "Effects": null,
         "GridX": -1,
         "GridY": -1,
@@ -11129,6 +11286,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 7,
+        "Preview": null,
         "Effects": null,
         "GridX": -1,
         "GridY": -1,
@@ -11154,6 +11312,7 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 5,
+        "Preview": null,
         "Effects": [
           {
             "Kind": "damage",
@@ -11198,10 +11357,11 @@
         "PlacementTemplateId": null,
         "AutoCast": null,
         "AreaOfEffectRadius": 3.2,
+        "Preview": null,
         "Effects": null,
         "GridX": 0,
         "GridY": 1,
-        "Hotkey": "A",
+        "Hotkey": "P",
         "Attribution_ImportedFromMap": null
       }
     ],
@@ -12145,6 +12305,101 @@
         "RibbonTexture": "solar_flare_corona_streak.rtex",
         "RibbonColor": "#ffb703",
         "RibbonWidth": 0.3,
+        "RibbonLifetime": 0.35,
+        "RibbonTaper": true,
+        "RibbonAdditive": true,
+        "RibbonScrollSpeed": 1.5,
+        "TrailOffset": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "Attribution_ImportedFromMap": null
+      },
+      {
+        "TemplateID": "weapon/fire_lance",
+        "Name": "Fire Lance",
+        "Damage": 12,
+        "Range": 4.5,
+        "AttackCooldown": 1.15,
+        "AttackType": "ranged",
+        "DamageType": "physical",
+        "ProjectileSpeed": 22,
+        "VisualEffect": "solar_beam_sheet.rtex",
+        "AttackSound": "notification_alert_low.raud",
+        "ProjectileModelPath": "crystal_lance_spear.rmesh",
+        "ImpactVisualEffect": "fire_lance_sheet.rtex",
+        "ImpactParticleEffect": null,
+        "ImpactParticleScale": 1,
+        "ImpactSound": "cloak_Attack.raud",
+        "TrajectoryType": "Linear",
+        "BoomerangReturnDelay": 0,
+        "OrbitRadius": 0,
+        "OrbitSpeed": 0,
+        "ArcHeight": 0,
+        "HomingWeight": 0.1,
+        "TurnRateLimit": 180,
+        "EaseCurve": "linear",
+        "SpeedCurve": "constant",
+        "Acceleration": 0,
+        "MaxLifetime": 4,
+        "FailsafeRange": 20,
+        "ScaleCurve": "constant",
+        "TumbleAngularVelocity": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "OrientToTrajectory": true,
+        "ForwardAxisPreset": "-Z",
+        "MeshRotationOffset": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "MeshTranslationOffset": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "MeshScaleOffset": {
+          "X": 1,
+          "Y": 1,
+          "Z": 1
+        },
+        "SpiralRadius": 0,
+        "SpiralFrequency": 0,
+        "ZigzagAmplitude": 0,
+        "ZigzagFrequency": 0,
+        "MaxBounces": 0,
+        "PierceCount": 0,
+        "ShaderEffectType": null,
+        "EmissionMaskSource": "noise",
+        "BaseColor": "#ffb703",
+        "EmissionColor": "#fff3b0",
+        "EmissionEnergy": 3,
+        "FresnelPower": 2,
+        "FresnelColor": "#ffffff",
+        "FresnelFactor": 1.2,
+        "NoiseScale": 1.5,
+        "NoiseTexture": "procedural_noise_1.rtex",
+        "UvScrollSpeed1": {
+          "X": 0.5,
+          "Y": 0
+        },
+        "UvScrollSpeed2": {
+          "X": 0,
+          "Y": 0
+        },
+        "ThresholdCutoff": 0,
+        "ThresholdSmoothness": 0,
+        "PointLightEnabled": true,
+        "PointLightColor": "#fb8500",
+        "PointLightIntensity": 2.5,
+        "PointLightRange": 4.5,
+        "RibbonTexture": "solar_flare_corona_streak.rtex",
+        "RibbonColor": "#ffb703",
+        "RibbonWidth": 0.55,
         "RibbonLifetime": 0.35,
         "RibbonTaper": true,
         "RibbonAdditive": true,
@@ -13373,7 +13628,7 @@
       {
         "TemplateID": "upgrade/warlock_q1",
         "Name": "Ash Lance",
-        "Description": "Hurls a lance of ash in a line. 45/65/85 damage and 4/5/6 knockback. 153 gold per level.",
+        "Description": "Hurls a lance of ash in a line. 45/65/85 damage and 4/5/6 knockback. It strikes the band it crosses. 153 gold per level.",
         "IconPath": "fire_spear.rtex",
         "Hotkey": null,
         "CostGold": 153,
@@ -13469,7 +13724,7 @@
       {
         "TemplateID": "upgrade/warlock_w2",
         "Name": "Slag Rampart",
-        "Description": "Raises a wall that blocks ground movement for 3.5/4/4.5s. 160 gold per level.",
+        "Description": "Raises a slag wall about 9 m long that blocks ground movement for 12/14/16s. 160 gold per level.",
         "IconPath": "stone_forge.rtex",
         "Hotkey": null,
         "CostGold": 160,
@@ -13757,7 +14012,7 @@
       {
         "TemplateID": "upgrade/warlock_p5",
         "Name": "Last Ember",
-        "Description": "A passive that stays with you for the rest of the match. 180 gold.",
+        "Description": "A passive that stays with you for the rest of the match. Revives you once a round at 15% health, gives +12 attack and +10% ability power, and drains 1% of your max health per second. 180 gold.",
         "IconPath": "clock.rtex",
         "Hotkey": null,
         "CostGold": 180,
@@ -15817,7 +16072,1702 @@
     ],
     "Consumables": [],
     "Attachments": [],
-    "Vfx": []
+    "Vfx": [
+      {
+        "VfxId": "warlock/rampart_wall",
+        "Name": "Slag Rampart",
+        "PrimitiveType": "Wall",
+        "ParticleConfig": null,
+        "Stages": null,
+        "BlendMode": "AlphaBlend",
+        "PlacementMode": "SurfaceSnap",
+        "TintWithPlayerColor": false,
+        "TargetSocket": "Root",
+        "BaseTexture": "Assets/vfx_vertical/crystal_lattice_vein.rtex",
+        "NoiseTexture": "",
+        "ProceduralMotionId": "",
+        "BaseUvScroll": {
+          "X": 0.02,
+          "Y": 0.01
+        },
+        "BaseUvScale": {
+          "X": 3,
+          "Y": 1
+        },
+        "UseFlipbook": false,
+        "FlipbookColumns": 1,
+        "FlipbookRows": 1,
+        "FlipbookFps": 12,
+        "FlipbookSubframeBlend": true,
+        "NoiseUvScroll": {
+          "X": -0.15,
+          "Y": 0.25
+        },
+        "NoiseUvScale": {
+          "X": 1,
+          "Y": 1
+        },
+        "DistortionStrength": 0.2,
+        "BaseColor": "#0a0908",
+        "SecondaryColor": "#ffd24a",
+        "CoreColor": "#ffd9a6",
+        "ColorMixRatio": 1,
+        "EmissionBoost": 1.15,
+        "CoreThreshold": 0.65,
+        "LuminanceToAlpha": true,
+        "LuminanceThreshold": 0.5,
+        "LuminanceSmoothness": 0.1,
+        "UseGrayscale": true,
+        "InvertMask": false,
+        "HighPassCutoff": 0,
+        "EnableRadialFalloff": true,
+        "RadialFalloffStart": 0.65,
+        "RadialFalloffEnd": 1,
+        "EnableLengthFade": false,
+        "LengthFadeStart": 0,
+        "LengthFadeEnd": 1,
+        "ErosionProgress": 0,
+        "EnableFresnel": false,
+        "FresnelPower": 2.5,
+        "FresnelIntensity": 1.5,
+        "EnableDepthFade": true,
+        "DepthFadeDistance": 0.35,
+        "SurfaceNormalOffset": 0.02,
+        "PositionOffset": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "RotationOffset": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "ScaleOffset": {
+          "X": 1,
+          "Y": 1,
+          "Z": 1
+        },
+        "Attribution_ImportedFromMap": null
+      },
+      {
+        "VfxId": "warlock/ash_veil",
+        "Name": "Ash Veil",
+        "PrimitiveType": "AuraCapsule",
+        "ParticleConfig": null,
+        "Stages": null,
+        "BlendMode": "Additive",
+        "PlacementMode": "Free",
+        "TintWithPlayerColor": false,
+        "TargetSocket": "Chest",
+        "BaseTexture": "Assets/vfx_radial/particle_dynamics_spirit_wisp.rtex",
+        "NoiseTexture": "",
+        "ProceduralMotionId": "",
+        "BaseUvScroll": {
+          "X": 0,
+          "Y": 0.08
+        },
+        "BaseUvScale": {
+          "X": 2,
+          "Y": 1
+        },
+        "UseFlipbook": false,
+        "FlipbookColumns": 1,
+        "FlipbookRows": 1,
+        "FlipbookFps": 12,
+        "FlipbookSubframeBlend": true,
+        "NoiseUvScroll": {
+          "X": 0,
+          "Y": 0
+        },
+        "NoiseUvScale": {
+          "X": 1,
+          "Y": 1
+        },
+        "DistortionStrength": 0.1,
+        "BaseColor": "#0c1016",
+        "SecondaryColor": "#8fd0ff",
+        "CoreColor": "#f4fbff",
+        "ColorMixRatio": 1,
+        "EmissionBoost": 1.4,
+        "CoreThreshold": 0.62,
+        "LuminanceToAlpha": true,
+        "LuminanceThreshold": 0.5,
+        "LuminanceSmoothness": 0.1,
+        "UseGrayscale": true,
+        "InvertMask": false,
+        "HighPassCutoff": 0,
+        "EnableRadialFalloff": true,
+        "RadialFalloffStart": 0.7,
+        "RadialFalloffEnd": 1,
+        "EnableLengthFade": false,
+        "LengthFadeStart": 0,
+        "LengthFadeEnd": 1,
+        "ErosionProgress": 0,
+        "EnableFresnel": true,
+        "FresnelPower": 2,
+        "FresnelIntensity": 1.4,
+        "EnableDepthFade": false,
+        "DepthFadeDistance": 0.35,
+        "SurfaceNormalOffset": 0.02,
+        "PositionOffset": {
+          "X": 0,
+          "Y": -0.65,
+          "Z": 0
+        },
+        "RotationOffset": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "ScaleOffset": {
+          "X": 1.25,
+          "Y": 1.25,
+          "Z": 1.25
+        },
+        "Attribution_ImportedFromMap": null
+      },
+      {
+        "VfxId": "warlock/molten_plate",
+        "Name": "Molten Plate",
+        "PrimitiveType": "RibbonRing",
+        "ParticleConfig": null,
+        "Stages": null,
+        "BlendMode": "Additive",
+        "PlacementMode": "Free",
+        "TintWithPlayerColor": false,
+        "TargetSocket": "Chest",
+        "BaseTexture": "Assets/vfx_radial/mineral_geology_gem_glint.rtex",
+        "NoiseTexture": "",
+        "ProceduralMotionId": "",
+        "BaseUvScroll": {
+          "X": 0.12,
+          "Y": 0
+        },
+        "BaseUvScale": {
+          "X": 3,
+          "Y": 1
+        },
+        "UseFlipbook": false,
+        "FlipbookColumns": 1,
+        "FlipbookRows": 1,
+        "FlipbookFps": 12,
+        "FlipbookSubframeBlend": true,
+        "NoiseUvScroll": {
+          "X": 0,
+          "Y": 0.2
+        },
+        "NoiseUvScale": {
+          "X": 1,
+          "Y": 1
+        },
+        "DistortionStrength": 0.15,
+        "BaseColor": "#3d3115",
+        "SecondaryColor": "#ffd24a",
+        "CoreColor": "#fffaf0",
+        "ColorMixRatio": 1,
+        "EmissionBoost": 2.8,
+        "CoreThreshold": 0.1,
+        "LuminanceToAlpha": true,
+        "LuminanceThreshold": 0.15,
+        "LuminanceSmoothness": 0.2,
+        "UseGrayscale": true,
+        "InvertMask": false,
+        "HighPassCutoff": 0,
+        "EnableRadialFalloff": true,
+        "RadialFalloffStart": 0.6,
+        "RadialFalloffEnd": 1,
+        "EnableLengthFade": false,
+        "LengthFadeStart": 0,
+        "LengthFadeEnd": 1,
+        "ErosionProgress": 0,
+        "EnableFresnel": true,
+        "FresnelPower": 2.2,
+        "FresnelIntensity": 1.6,
+        "EnableDepthFade": false,
+        "DepthFadeDistance": 0.35,
+        "SurfaceNormalOffset": 0.02,
+        "PositionOffset": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "RotationOffset": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "ScaleOffset": {
+          "X": 0.85,
+          "Y": 0.9,
+          "Z": 0.85
+        },
+        "Attribution_ImportedFromMap": null
+      },
+      {
+        "VfxId": "warlock/grave_anchor",
+        "Name": "Grave Anchor",
+        "PrimitiveType": "RibbonRing",
+        "ParticleConfig": null,
+        "Stages": null,
+        "BlendMode": "Additive",
+        "PlacementMode": "GroundProjected",
+        "TintWithPlayerColor": false,
+        "TargetSocket": "Root",
+        "BaseTexture": "Assets/vfx_radial/mineral_geology_stone_fracture.rtex",
+        "NoiseTexture": "",
+        "ProceduralMotionId": "",
+        "BaseUvScroll": {
+          "X": 0,
+          "Y": 0.05
+        },
+        "BaseUvScale": {
+          "X": 3,
+          "Y": 1
+        },
+        "UseFlipbook": false,
+        "FlipbookColumns": 1,
+        "FlipbookRows": 1,
+        "FlipbookFps": 12,
+        "FlipbookSubframeBlend": true,
+        "NoiseUvScroll": {
+          "X": 0,
+          "Y": 0
+        },
+        "NoiseUvScale": {
+          "X": 1,
+          "Y": 1
+        },
+        "DistortionStrength": 0.08,
+        "BaseColor": "#45622c",
+        "SecondaryColor": "#59ff73",
+        "CoreColor": "#d8ffdf",
+        "ColorMixRatio": 1,
+        "EmissionBoost": 2.4,
+        "CoreThreshold": 0.58,
+        "LuminanceToAlpha": true,
+        "LuminanceThreshold": 0.25,
+        "LuminanceSmoothness": 0.15,
+        "UseGrayscale": true,
+        "InvertMask": false,
+        "HighPassCutoff": 0,
+        "EnableRadialFalloff": true,
+        "RadialFalloffStart": 0.75,
+        "RadialFalloffEnd": 1,
+        "EnableLengthFade": false,
+        "LengthFadeStart": 0,
+        "LengthFadeEnd": 1,
+        "ErosionProgress": 0,
+        "EnableFresnel": false,
+        "FresnelPower": 2,
+        "FresnelIntensity": 1.2,
+        "EnableDepthFade": false,
+        "DepthFadeDistance": 0.35,
+        "SurfaceNormalOffset": 0.02,
+        "PositionOffset": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "RotationOffset": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "ScaleOffset": {
+          "X": 1,
+          "Y": 1,
+          "Z": 1
+        },
+        "Attribution_ImportedFromMap": null
+      },
+      {
+        "VfxId": "warlock/ember_beacon",
+        "Name": "Ember Beacon",
+        "PrimitiveType": "LightShaft",
+        "ParticleConfig": null,
+        "Stages": null,
+        "BlendMode": "Additive",
+        "PlacementMode": "GroundProjected",
+        "TintWithPlayerColor": false,
+        "TargetSocket": "Root",
+        "BaseTexture": "Assets/vfx_vertical/light_shafts_spirit_path.rtex",
+        "NoiseTexture": "",
+        "ProceduralMotionId": "",
+        "BaseUvScroll": {
+          "X": 0,
+          "Y": 0.14
+        },
+        "BaseUvScale": {
+          "X": 2,
+          "Y": 1
+        },
+        "UseFlipbook": false,
+        "FlipbookColumns": 1,
+        "FlipbookRows": 1,
+        "FlipbookFps": 12,
+        "FlipbookSubframeBlend": true,
+        "NoiseUvScroll": {
+          "X": 0,
+          "Y": 0
+        },
+        "NoiseUvScale": {
+          "X": 1,
+          "Y": 1
+        },
+        "DistortionStrength": 0.12,
+        "BaseColor": "#2a1208",
+        "SecondaryColor": "#ffd24a",
+        "CoreColor": "#ffd9a6",
+        "ColorMixRatio": 1,
+        "EmissionBoost": 1.4,
+        "CoreThreshold": 0.6,
+        "LuminanceToAlpha": true,
+        "LuminanceThreshold": 0.55,
+        "LuminanceSmoothness": 0.1,
+        "UseGrayscale": true,
+        "InvertMask": false,
+        "HighPassCutoff": 0,
+        "EnableRadialFalloff": true,
+        "RadialFalloffStart": 0.7,
+        "RadialFalloffEnd": 1,
+        "EnableLengthFade": true,
+        "LengthFadeStart": 0.55,
+        "LengthFadeEnd": 1,
+        "ErosionProgress": 0,
+        "EnableFresnel": true,
+        "FresnelPower": 2,
+        "FresnelIntensity": 1.3,
+        "EnableDepthFade": false,
+        "DepthFadeDistance": 0.35,
+        "SurfaceNormalOffset": 0.02,
+        "PositionOffset": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "RotationOffset": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "ScaleOffset": {
+          "X": 1,
+          "Y": 1,
+          "Z": 1
+        },
+        "Attribution_ImportedFromMap": null
+      },
+      {
+        "VfxId": "warlock/anvil_fall",
+        "Name": "Anvil Fall",
+        "PrimitiveType": "LightShaft",
+        "ParticleConfig": null,
+        "Stages": null,
+        "BlendMode": "Additive",
+        "PlacementMode": "GroundProjected",
+        "TintWithPlayerColor": false,
+        "TargetSocket": "Root",
+        "BaseTexture": "Assets/vfx_vertical/crystal_lattice_vein.rtex",
+        "NoiseTexture": "",
+        "ProceduralMotionId": "",
+        "BaseUvScroll": {
+          "X": 0,
+          "Y": 0.55
+        },
+        "BaseUvScale": {
+          "X": 2,
+          "Y": 2
+        },
+        "UseFlipbook": false,
+        "FlipbookColumns": 1,
+        "FlipbookRows": 1,
+        "FlipbookFps": 12,
+        "FlipbookSubframeBlend": true,
+        "NoiseUvScroll": {
+          "X": 0,
+          "Y": 0.25
+        },
+        "NoiseUvScale": {
+          "X": 1,
+          "Y": 2
+        },
+        "DistortionStrength": 0.2,
+        "BaseColor": "#1a0f08",
+        "SecondaryColor": "#ffd24a",
+        "CoreColor": "#fff0c8",
+        "ColorMixRatio": 1,
+        "EmissionBoost": 1.7,
+        "CoreThreshold": 0.6,
+        "LuminanceToAlpha": true,
+        "LuminanceThreshold": 0.5,
+        "LuminanceSmoothness": 0.1,
+        "UseGrayscale": true,
+        "InvertMask": false,
+        "HighPassCutoff": 0,
+        "EnableRadialFalloff": true,
+        "RadialFalloffStart": 0.55,
+        "RadialFalloffEnd": 1,
+        "EnableLengthFade": true,
+        "LengthFadeStart": 0.6,
+        "LengthFadeEnd": 1,
+        "ErosionProgress": 0,
+        "EnableFresnel": true,
+        "FresnelPower": 2,
+        "FresnelIntensity": 1.6,
+        "EnableDepthFade": true,
+        "DepthFadeDistance": 0.35,
+        "SurfaceNormalOffset": 0.02,
+        "PositionOffset": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "RotationOffset": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "ScaleOffset": {
+          "X": 1,
+          "Y": 1,
+          "Z": 1
+        },
+        "Attribution_ImportedFromMap": null
+      },
+      {
+        "VfxId": "warlock/ash_lance",
+        "Name": "Ash Lance",
+        "PrimitiveType": "LightShaft",
+        "ParticleConfig": null,
+        "Stages": null,
+        "BlendMode": "Additive",
+        "PlacementMode": "Free",
+        "TintWithPlayerColor": false,
+        "TargetSocket": "Root",
+        "BaseTexture": "Assets/vfx_vertical/light_shafts_phantom_ray.rtex",
+        "NoiseTexture": "",
+        "ProceduralMotionId": "",
+        "BaseUvScroll": {
+          "X": 0,
+          "Y": 0.9
+        },
+        "BaseUvScale": {
+          "X": 1,
+          "Y": 3
+        },
+        "UseFlipbook": false,
+        "FlipbookColumns": 1,
+        "FlipbookRows": 1,
+        "FlipbookFps": 12,
+        "FlipbookSubframeBlend": true,
+        "NoiseUvScroll": {
+          "X": 0,
+          "Y": 0
+        },
+        "NoiseUvScale": {
+          "X": 1,
+          "Y": 1
+        },
+        "DistortionStrength": 0.05,
+        "BaseColor": "#0c1016",
+        "SecondaryColor": "#8fd0ff",
+        "CoreColor": "#f4fbff",
+        "ColorMixRatio": 1,
+        "EmissionBoost": 1.6,
+        "CoreThreshold": 0.6,
+        "LuminanceToAlpha": true,
+        "LuminanceThreshold": 0.55,
+        "LuminanceSmoothness": 0.1,
+        "UseGrayscale": true,
+        "InvertMask": false,
+        "HighPassCutoff": 0,
+        "EnableRadialFalloff": true,
+        "RadialFalloffStart": 0.7,
+        "RadialFalloffEnd": 1,
+        "EnableLengthFade": true,
+        "LengthFadeStart": 0.6,
+        "LengthFadeEnd": 1,
+        "ErosionProgress": 0,
+        "EnableFresnel": true,
+        "FresnelPower": 2,
+        "FresnelIntensity": 1.3,
+        "EnableDepthFade": true,
+        "DepthFadeDistance": 0.35,
+        "SurfaceNormalOffset": 0.02,
+        "PositionOffset": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "RotationOffset": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "ScaleOffset": {
+          "X": 0.45,
+          "Y": 1,
+          "Z": 0.45
+        },
+        "Attribution_ImportedFromMap": null
+      },
+      {
+        "VfxId": "warlock/slag_hook",
+        "Name": "Hook of Slag",
+        "PrimitiveType": "CrossQuad",
+        "ParticleConfig": null,
+        "Stages": null,
+        "BlendMode": "Additive",
+        "PlacementMode": "Free",
+        "TintWithPlayerColor": false,
+        "TargetSocket": "Root",
+        "BaseTexture": "Assets/vfx_vertical/crystal_lattice_growth.rtex",
+        "NoiseTexture": "",
+        "ProceduralMotionId": "",
+        "BaseUvScroll": {
+          "X": 0,
+          "Y": 0.3
+        },
+        "BaseUvScale": {
+          "X": 1,
+          "Y": 2
+        },
+        "UseFlipbook": false,
+        "FlipbookColumns": 1,
+        "FlipbookRows": 1,
+        "FlipbookFps": 12,
+        "FlipbookSubframeBlend": true,
+        "NoiseUvScroll": {
+          "X": 0,
+          "Y": 0
+        },
+        "NoiseUvScale": {
+          "X": 1,
+          "Y": 1
+        },
+        "DistortionStrength": 0.1,
+        "BaseColor": "#0b120c",
+        "SecondaryColor": "#8fe36a",
+        "CoreColor": "#f0ffe8",
+        "ColorMixRatio": 1,
+        "EmissionBoost": 1.35,
+        "CoreThreshold": 0.6,
+        "LuminanceToAlpha": true,
+        "LuminanceThreshold": 0.5,
+        "LuminanceSmoothness": 0.1,
+        "UseGrayscale": true,
+        "InvertMask": false,
+        "HighPassCutoff": 0,
+        "EnableRadialFalloff": true,
+        "RadialFalloffStart": 0.7,
+        "RadialFalloffEnd": 1,
+        "EnableLengthFade": false,
+        "LengthFadeStart": 0.6,
+        "LengthFadeEnd": 1,
+        "ErosionProgress": 0,
+        "EnableFresnel": true,
+        "FresnelPower": 2,
+        "FresnelIntensity": 1.3,
+        "EnableDepthFade": false,
+        "DepthFadeDistance": 0.35,
+        "SurfaceNormalOffset": 0.02,
+        "PositionOffset": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "RotationOffset": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "ScaleOffset": {
+          "X": 0.7,
+          "Y": 1,
+          "Z": 0.7
+        },
+        "Attribution_ImportedFromMap": null
+      },
+      {
+        "VfxId": "warlock/emberstep_trail",
+        "Name": "Emberstep Trail",
+        "PrimitiveType": "GroundPlane",
+        "ParticleConfig": null,
+        "Stages": null,
+        "BlendMode": "Additive",
+        "PlacementMode": "GroundProjected",
+        "TintWithPlayerColor": false,
+        "TargetSocket": "Root",
+        "BaseTexture": "Assets/vfx_radial/mineral_geology_spark_crystal.rtex",
+        "NoiseTexture": "",
+        "ProceduralMotionId": "",
+        "BaseUvScroll": {
+          "X": 0,
+          "Y": 0.35
+        },
+        "BaseUvScale": {
+          "X": 3,
+          "Y": 3
+        },
+        "UseFlipbook": false,
+        "FlipbookColumns": 1,
+        "FlipbookRows": 1,
+        "FlipbookFps": 12,
+        "FlipbookSubframeBlend": true,
+        "NoiseUvScroll": {
+          "X": 0,
+          "Y": 0
+        },
+        "NoiseUvScale": {
+          "X": 1,
+          "Y": 1
+        },
+        "DistortionStrength": 0.2,
+        "BaseColor": "#332a10",
+        "SecondaryColor": "#ffd24a",
+        "CoreColor": "#fffaf0",
+        "ColorMixRatio": 1,
+        "EmissionBoost": 2.4,
+        "CoreThreshold": 0.6,
+        "LuminanceToAlpha": true,
+        "LuminanceThreshold": 0.22,
+        "LuminanceSmoothness": 0.25,
+        "UseGrayscale": true,
+        "InvertMask": false,
+        "HighPassCutoff": 0,
+        "EnableRadialFalloff": true,
+        "RadialFalloffStart": 0.45,
+        "RadialFalloffEnd": 1,
+        "EnableLengthFade": false,
+        "LengthFadeStart": 0.6,
+        "LengthFadeEnd": 1,
+        "ErosionProgress": 0,
+        "EnableFresnel": true,
+        "FresnelPower": 2,
+        "FresnelIntensity": 1.3,
+        "EnableDepthFade": false,
+        "DepthFadeDistance": 0.35,
+        "SurfaceNormalOffset": 0.02,
+        "PositionOffset": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "RotationOffset": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "ScaleOffset": {
+          "X": 3.4,
+          "Y": 1,
+          "Z": 3.4
+        },
+        "Attribution_ImportedFromMap": null
+      },
+      {
+        "VfxId": "warlock/quake_palm",
+        "Name": "Quake Palm",
+        "PrimitiveType": "RibbonRing",
+        "ParticleConfig": null,
+        "Stages": null,
+        "BlendMode": "Additive",
+        "PlacementMode": "GroundProjected",
+        "TintWithPlayerColor": false,
+        "TargetSocket": "Root",
+        "BaseTexture": "Assets/vfx_radial/mineral_geology_stone_fracture.rtex",
+        "NoiseTexture": "",
+        "ProceduralMotionId": "",
+        "BaseUvScroll": {
+          "X": 0.2,
+          "Y": 0
+        },
+        "BaseUvScale": {
+          "X": 3,
+          "Y": 1
+        },
+        "UseFlipbook": false,
+        "FlipbookColumns": 1,
+        "FlipbookRows": 1,
+        "FlipbookFps": 12,
+        "FlipbookSubframeBlend": true,
+        "NoiseUvScroll": {
+          "X": 0,
+          "Y": 0
+        },
+        "NoiseUvScale": {
+          "X": 1,
+          "Y": 1
+        },
+        "DistortionStrength": 0.1,
+        "BaseColor": "#45622c",
+        "SecondaryColor": "#9be86f",
+        "CoreColor": "#f2ffe9",
+        "ColorMixRatio": 1,
+        "EmissionBoost": 2.4,
+        "CoreThreshold": 0.6,
+        "LuminanceToAlpha": true,
+        "LuminanceThreshold": 0.25,
+        "LuminanceSmoothness": 0.15,
+        "UseGrayscale": true,
+        "InvertMask": false,
+        "HighPassCutoff": 0,
+        "EnableRadialFalloff": true,
+        "RadialFalloffStart": 0.6,
+        "RadialFalloffEnd": 1,
+        "EnableLengthFade": false,
+        "LengthFadeStart": 0.6,
+        "LengthFadeEnd": 1,
+        "ErosionProgress": 0,
+        "EnableFresnel": true,
+        "FresnelPower": 2,
+        "FresnelIntensity": 1.3,
+        "EnableDepthFade": false,
+        "DepthFadeDistance": 0.35,
+        "SurfaceNormalOffset": 0.02,
+        "PositionOffset": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "RotationOffset": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "ScaleOffset": {
+          "X": 1.1,
+          "Y": 1,
+          "Z": 1.1
+        },
+        "Attribution_ImportedFromMap": null
+      },
+      {
+        "VfxId": "warlock/slag_bloom",
+        "Name": "Slag Bloom",
+        "PrimitiveType": "VortexDisc",
+        "ParticleConfig": null,
+        "Stages": null,
+        "BlendMode": "Additive",
+        "PlacementMode": "GroundProjected",
+        "TintWithPlayerColor": false,
+        "TargetSocket": "Root",
+        "BaseTexture": "Assets/vfx_radial/mineral_geology_geode_burst.rtex",
+        "NoiseTexture": "",
+        "ProceduralMotionId": "",
+        "BaseUvScroll": {
+          "X": 0.35,
+          "Y": 0.2
+        },
+        "BaseUvScale": {
+          "X": 2,
+          "Y": 2
+        },
+        "UseFlipbook": false,
+        "FlipbookColumns": 1,
+        "FlipbookRows": 1,
+        "FlipbookFps": 12,
+        "FlipbookSubframeBlend": true,
+        "NoiseUvScroll": {
+          "X": 0,
+          "Y": 0
+        },
+        "NoiseUvScale": {
+          "X": 1,
+          "Y": 1
+        },
+        "DistortionStrength": 0.14,
+        "BaseColor": "#45622c",
+        "SecondaryColor": "#8fe36a",
+        "CoreColor": "#f0ffe8",
+        "ColorMixRatio": 1,
+        "EmissionBoost": 2.4,
+        "CoreThreshold": 0.6,
+        "LuminanceToAlpha": true,
+        "LuminanceThreshold": 0.25,
+        "LuminanceSmoothness": 0.15,
+        "UseGrayscale": true,
+        "InvertMask": false,
+        "HighPassCutoff": 0,
+        "EnableRadialFalloff": true,
+        "RadialFalloffStart": 0.55,
+        "RadialFalloffEnd": 1,
+        "EnableLengthFade": false,
+        "LengthFadeStart": 0.6,
+        "LengthFadeEnd": 1,
+        "ErosionProgress": 0,
+        "EnableFresnel": true,
+        "FresnelPower": 2,
+        "FresnelIntensity": 1.3,
+        "EnableDepthFade": false,
+        "DepthFadeDistance": 0.35,
+        "SurfaceNormalOffset": 0.02,
+        "PositionOffset": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "RotationOffset": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "ScaleOffset": {
+          "X": 1.2,
+          "Y": 1,
+          "Z": 1.2
+        },
+        "Attribution_ImportedFromMap": null
+      },
+      {
+        "VfxId": "warlock/anvil_fist",
+        "Name": "Anvil Fist",
+        "PrimitiveType": "CrossQuad",
+        "ParticleConfig": null,
+        "Stages": null,
+        "BlendMode": "Additive",
+        "PlacementMode": "Free",
+        "TintWithPlayerColor": false,
+        "TargetSocket": "Chest",
+        "BaseTexture": "Assets/vfx_vertical/crystal_lattice_shard_bloom.rtex",
+        "NoiseTexture": "",
+        "ProceduralMotionId": "",
+        "BaseUvScroll": {
+          "X": 0,
+          "Y": 0.5
+        },
+        "BaseUvScale": {
+          "X": 1,
+          "Y": 2
+        },
+        "UseFlipbook": false,
+        "FlipbookColumns": 1,
+        "FlipbookRows": 1,
+        "FlipbookFps": 12,
+        "FlipbookSubframeBlend": true,
+        "NoiseUvScroll": {
+          "X": 0,
+          "Y": 0
+        },
+        "NoiseUvScale": {
+          "X": 1,
+          "Y": 1
+        },
+        "DistortionStrength": 0.16,
+        "BaseColor": "#140d0a",
+        "SecondaryColor": "#ffd24a",
+        "CoreColor": "#fffaf0",
+        "ColorMixRatio": 1,
+        "EmissionBoost": 1.6,
+        "CoreThreshold": 0.6,
+        "LuminanceToAlpha": true,
+        "LuminanceThreshold": 0.5,
+        "LuminanceSmoothness": 0.1,
+        "UseGrayscale": true,
+        "InvertMask": false,
+        "HighPassCutoff": 0,
+        "EnableRadialFalloff": true,
+        "RadialFalloffStart": 0.7,
+        "RadialFalloffEnd": 1,
+        "EnableLengthFade": false,
+        "LengthFadeStart": 0.6,
+        "LengthFadeEnd": 1,
+        "ErosionProgress": 0,
+        "EnableFresnel": true,
+        "FresnelPower": 2,
+        "FresnelIntensity": 1.3,
+        "EnableDepthFade": false,
+        "DepthFadeDistance": 0.35,
+        "SurfaceNormalOffset": 0.02,
+        "PositionOffset": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "RotationOffset": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "ScaleOffset": {
+          "X": 0.9,
+          "Y": 1,
+          "Z": 0.9
+        },
+        "Attribution_ImportedFromMap": null
+      },
+      {
+        "VfxId": "warlock/cinder_chain",
+        "Name": "Cinder Chain",
+        "PrimitiveType": "RibbonRing",
+        "ParticleConfig": null,
+        "Stages": null,
+        "BlendMode": "Additive",
+        "PlacementMode": "Free",
+        "TintWithPlayerColor": false,
+        "TargetSocket": "Chest",
+        "BaseTexture": "Assets/vfx_radial/mineral_geology_shimmer_vein.rtex",
+        "NoiseTexture": "",
+        "ProceduralMotionId": "",
+        "BaseUvScroll": {
+          "X": 0.15,
+          "Y": 0
+        },
+        "BaseUvScale": {
+          "X": 3,
+          "Y": 1
+        },
+        "UseFlipbook": false,
+        "FlipbookColumns": 1,
+        "FlipbookRows": 1,
+        "FlipbookFps": 12,
+        "FlipbookSubframeBlend": true,
+        "NoiseUvScroll": {
+          "X": 0,
+          "Y": 0
+        },
+        "NoiseUvScale": {
+          "X": 1,
+          "Y": 1
+        },
+        "DistortionStrength": 0.1,
+        "BaseColor": "#5a4170",
+        "SecondaryColor": "#c07bff",
+        "CoreColor": "#f6ecff",
+        "ColorMixRatio": 1,
+        "EmissionBoost": 2.4,
+        "CoreThreshold": 0.6,
+        "LuminanceToAlpha": true,
+        "LuminanceThreshold": 0.25,
+        "LuminanceSmoothness": 0.15,
+        "UseGrayscale": true,
+        "InvertMask": false,
+        "HighPassCutoff": 0,
+        "EnableRadialFalloff": true,
+        "RadialFalloffStart": 0.7,
+        "RadialFalloffEnd": 1,
+        "EnableLengthFade": false,
+        "LengthFadeStart": 0.6,
+        "LengthFadeEnd": 1,
+        "ErosionProgress": 0,
+        "EnableFresnel": true,
+        "FresnelPower": 2,
+        "FresnelIntensity": 1.3,
+        "EnableDepthFade": false,
+        "DepthFadeDistance": 0.35,
+        "SurfaceNormalOffset": 0.02,
+        "PositionOffset": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "RotationOffset": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "ScaleOffset": {
+          "X": 0.9,
+          "Y": 1,
+          "Z": 0.9
+        },
+        "Attribution_ImportedFromMap": null
+      },
+      {
+        "VfxId": "warlock/vent_ride",
+        "Name": "Vent Ride",
+        "PrimitiveType": "FunnelCone",
+        "ParticleConfig": null,
+        "Stages": null,
+        "BlendMode": "Additive",
+        "PlacementMode": "GroundProjected",
+        "TintWithPlayerColor": false,
+        "TargetSocket": "Root",
+        "BaseTexture": "Assets/vfx_vertical/light_shafts_spirit_path.rtex",
+        "NoiseTexture": "",
+        "ProceduralMotionId": "",
+        "BaseUvScroll": {
+          "X": 0,
+          "Y": 0.6
+        },
+        "BaseUvScale": {
+          "X": 2,
+          "Y": 2
+        },
+        "UseFlipbook": false,
+        "FlipbookColumns": 1,
+        "FlipbookRows": 1,
+        "FlipbookFps": 12,
+        "FlipbookSubframeBlend": true,
+        "NoiseUvScroll": {
+          "X": 0,
+          "Y": 0
+        },
+        "NoiseUvScale": {
+          "X": 1,
+          "Y": 1
+        },
+        "DistortionStrength": 0.18,
+        "BaseColor": "#0c1016",
+        "SecondaryColor": "#8fd0ff",
+        "CoreColor": "#f4fbff",
+        "ColorMixRatio": 1,
+        "EmissionBoost": 1.5,
+        "CoreThreshold": 0.6,
+        "LuminanceToAlpha": true,
+        "LuminanceThreshold": 0.55,
+        "LuminanceSmoothness": 0.1,
+        "UseGrayscale": true,
+        "InvertMask": false,
+        "HighPassCutoff": 0,
+        "EnableRadialFalloff": true,
+        "RadialFalloffStart": 0.7,
+        "RadialFalloffEnd": 1,
+        "EnableLengthFade": true,
+        "LengthFadeStart": 0.6,
+        "LengthFadeEnd": 1,
+        "ErosionProgress": 0,
+        "EnableFresnel": true,
+        "FresnelPower": 2,
+        "FresnelIntensity": 1.3,
+        "EnableDepthFade": false,
+        "DepthFadeDistance": 0.35,
+        "SurfaceNormalOffset": 0.02,
+        "PositionOffset": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "RotationOffset": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "ScaleOffset": {
+          "X": 1.1,
+          "Y": 1.4,
+          "Z": 1.1
+        },
+        "Attribution_ImportedFromMap": null
+      },
+      {
+        "VfxId": "warlock/cinder_mend",
+        "Name": "Cinder Mend",
+        "PrimitiveType": "AuraSphere",
+        "ParticleConfig": null,
+        "Stages": null,
+        "BlendMode": "Additive",
+        "PlacementMode": "Free",
+        "TintWithPlayerColor": false,
+        "TargetSocket": "Chest",
+        "BaseTexture": "Assets/vfx_radial/particle_dynamics_aura_pulse.rtex",
+        "NoiseTexture": "",
+        "ProceduralMotionId": "",
+        "BaseUvScroll": {
+          "X": 0,
+          "Y": 0.1
+        },
+        "BaseUvScale": {
+          "X": 2,
+          "Y": 1
+        },
+        "UseFlipbook": false,
+        "FlipbookColumns": 1,
+        "FlipbookRows": 1,
+        "FlipbookFps": 12,
+        "FlipbookSubframeBlend": true,
+        "NoiseUvScroll": {
+          "X": 0,
+          "Y": 0
+        },
+        "NoiseUvScale": {
+          "X": 1,
+          "Y": 1
+        },
+        "DistortionStrength": 0.08,
+        "BaseColor": "#0d0f0c",
+        "SecondaryColor": "#8fe36a",
+        "CoreColor": "#f0ffe8",
+        "ColorMixRatio": 1,
+        "EmissionBoost": 1.3,
+        "CoreThreshold": 0.6,
+        "LuminanceToAlpha": true,
+        "LuminanceThreshold": 0.2,
+        "LuminanceSmoothness": 0.1,
+        "UseGrayscale": true,
+        "InvertMask": false,
+        "HighPassCutoff": 0,
+        "EnableRadialFalloff": true,
+        "RadialFalloffStart": 0.7,
+        "RadialFalloffEnd": 1,
+        "EnableLengthFade": false,
+        "LengthFadeStart": 0.6,
+        "LengthFadeEnd": 1,
+        "ErosionProgress": 0,
+        "EnableFresnel": true,
+        "FresnelPower": 2,
+        "FresnelIntensity": 1.3,
+        "EnableDepthFade": false,
+        "DepthFadeDistance": 0.35,
+        "SurfaceNormalOffset": 0.02,
+        "PositionOffset": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "RotationOffset": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "ScaleOffset": {
+          "X": 1.3,
+          "Y": 1.3,
+          "Z": 1.3
+        },
+        "Attribution_ImportedFromMap": null
+      },
+      {
+        "VfxId": "warlock/searing_brand",
+        "Name": "Searing Brand",
+        "PrimitiveType": "GroundPlane",
+        "ParticleConfig": null,
+        "Stages": null,
+        "BlendMode": "Additive",
+        "PlacementMode": "GroundProjected",
+        "TintWithPlayerColor": false,
+        "TargetSocket": "Root",
+        "BaseTexture": "Assets/vfx_radial/mineral_geology_geode_burst.rtex",
+        "NoiseTexture": "",
+        "ProceduralMotionId": "",
+        "BaseUvScroll": {
+          "X": 0.1,
+          "Y": 0.35
+        },
+        "BaseUvScale": {
+          "X": 3,
+          "Y": 3
+        },
+        "UseFlipbook": false,
+        "FlipbookColumns": 1,
+        "FlipbookRows": 1,
+        "FlipbookFps": 12,
+        "FlipbookSubframeBlend": true,
+        "NoiseUvScroll": {
+          "X": 0,
+          "Y": 0
+        },
+        "NoiseUvScale": {
+          "X": 1,
+          "Y": 1
+        },
+        "DistortionStrength": 0.2,
+        "BaseColor": "#2e2238",
+        "SecondaryColor": "#c07bff",
+        "CoreColor": "#f6ecff",
+        "ColorMixRatio": 1,
+        "EmissionBoost": 2.4,
+        "CoreThreshold": 0.6,
+        "LuminanceToAlpha": true,
+        "LuminanceThreshold": 0.08,
+        "LuminanceSmoothness": 0.12,
+        "UseGrayscale": true,
+        "InvertMask": false,
+        "HighPassCutoff": 0,
+        "EnableRadialFalloff": true,
+        "RadialFalloffStart": 0.45,
+        "RadialFalloffEnd": 1,
+        "EnableLengthFade": false,
+        "LengthFadeStart": 0.6,
+        "LengthFadeEnd": 1,
+        "ErosionProgress": 0,
+        "EnableFresnel": true,
+        "FresnelPower": 2,
+        "FresnelIntensity": 1.3,
+        "EnableDepthFade": false,
+        "DepthFadeDistance": 0.35,
+        "SurfaceNormalOffset": 0.02,
+        "PositionOffset": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "RotationOffset": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "ScaleOffset": {
+          "X": 3.4,
+          "Y": 1,
+          "Z": 3.4
+        },
+        "Attribution_ImportedFromMap": null
+      },
+      {
+        "VfxId": "warlock/slag_tide",
+        "Name": "Slag Tide",
+        "PrimitiveType": "GroundPlane",
+        "ParticleConfig": null,
+        "Stages": null,
+        "BlendMode": "Additive",
+        "PlacementMode": "GroundProjected",
+        "TintWithPlayerColor": false,
+        "TargetSocket": "Root",
+        "BaseTexture": "Assets/vfx_radial/mineral_geology_rock_pulse.rtex",
+        "NoiseTexture": "",
+        "ProceduralMotionId": "",
+        "BaseUvScroll": {
+          "X": 0,
+          "Y": 0.35
+        },
+        "BaseUvScale": {
+          "X": 3,
+          "Y": 3
+        },
+        "UseFlipbook": false,
+        "FlipbookColumns": 1,
+        "FlipbookRows": 1,
+        "FlipbookFps": 12,
+        "FlipbookSubframeBlend": true,
+        "NoiseUvScroll": {
+          "X": 0,
+          "Y": 0
+        },
+        "NoiseUvScale": {
+          "X": 1,
+          "Y": 1
+        },
+        "DistortionStrength": 0.2,
+        "BaseColor": "#45622c",
+        "SecondaryColor": "#8fe36a",
+        "CoreColor": "#f0ffe8",
+        "ColorMixRatio": 1,
+        "EmissionBoost": 2.4,
+        "CoreThreshold": 0.6,
+        "LuminanceToAlpha": true,
+        "LuminanceThreshold": 0.25,
+        "LuminanceSmoothness": 0.15,
+        "UseGrayscale": true,
+        "InvertMask": false,
+        "HighPassCutoff": 0,
+        "EnableRadialFalloff": true,
+        "RadialFalloffStart": 0.45,
+        "RadialFalloffEnd": 1,
+        "EnableLengthFade": false,
+        "LengthFadeStart": 0.6,
+        "LengthFadeEnd": 1,
+        "ErosionProgress": 0,
+        "EnableFresnel": true,
+        "FresnelPower": 2,
+        "FresnelIntensity": 1.3,
+        "EnableDepthFade": false,
+        "DepthFadeDistance": 0.35,
+        "SurfaceNormalOffset": 0.02,
+        "PositionOffset": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "RotationOffset": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "ScaleOffset": {
+          "X": 2.2,
+          "Y": 1,
+          "Z": 2.2
+        },
+        "Attribution_ImportedFromMap": null
+      },
+      {
+        "VfxId": "warlock/pit_answers",
+        "Name": "The Pit Answers",
+        "PrimitiveType": "VortexDisc",
+        "ParticleConfig": null,
+        "Stages": null,
+        "BlendMode": "Additive",
+        "PlacementMode": "GroundProjected",
+        "TintWithPlayerColor": false,
+        "TargetSocket": "Root",
+        "BaseTexture": "Assets/vfx_radial/mineral_geology_quartz_core.rtex",
+        "NoiseTexture": "",
+        "ProceduralMotionId": "",
+        "BaseUvScroll": {
+          "X": -0.4,
+          "Y": 0.3
+        },
+        "BaseUvScale": {
+          "X": 2,
+          "Y": 2
+        },
+        "UseFlipbook": false,
+        "FlipbookColumns": 1,
+        "FlipbookRows": 1,
+        "FlipbookFps": 12,
+        "FlipbookSubframeBlend": true,
+        "NoiseUvScroll": {
+          "X": 0,
+          "Y": 0
+        },
+        "NoiseUvScale": {
+          "X": 1,
+          "Y": 1
+        },
+        "DistortionStrength": 0.22,
+        "BaseColor": "#5a4170",
+        "SecondaryColor": "#c07bff",
+        "CoreColor": "#f6ecff",
+        "ColorMixRatio": 1,
+        "EmissionBoost": 2.4,
+        "CoreThreshold": 0.6,
+        "LuminanceToAlpha": true,
+        "LuminanceThreshold": 0.25,
+        "LuminanceSmoothness": 0.15,
+        "UseGrayscale": true,
+        "InvertMask": false,
+        "HighPassCutoff": 0,
+        "EnableRadialFalloff": true,
+        "RadialFalloffStart": 0.5,
+        "RadialFalloffEnd": 1,
+        "EnableLengthFade": false,
+        "LengthFadeStart": 0.6,
+        "LengthFadeEnd": 1,
+        "ErosionProgress": 0,
+        "EnableFresnel": true,
+        "FresnelPower": 2,
+        "FresnelIntensity": 1.3,
+        "EnableDepthFade": false,
+        "DepthFadeDistance": 0.35,
+        "SurfaceNormalOffset": 0.02,
+        "PositionOffset": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "RotationOffset": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "ScaleOffset": {
+          "X": 1.4,
+          "Y": 1,
+          "Z": 1.4
+        },
+        "Attribution_ImportedFromMap": null
+      },
+      {
+        "VfxId": "warlock/colossus_of_slag",
+        "Name": "Colossus of Slag",
+        "PrimitiveType": "AuraCapsule",
+        "ParticleConfig": null,
+        "Stages": null,
+        "BlendMode": "Additive",
+        "PlacementMode": "Free",
+        "TintWithPlayerColor": false,
+        "TargetSocket": "Chest",
+        "BaseTexture": "Assets/vfx_radial/mineral_geology_amber_dust.rtex",
+        "NoiseTexture": "",
+        "ProceduralMotionId": "",
+        "BaseUvScroll": {
+          "X": 0,
+          "Y": 0.12
+        },
+        "BaseUvScale": {
+          "X": 2,
+          "Y": 1
+        },
+        "UseFlipbook": false,
+        "FlipbookColumns": 1,
+        "FlipbookRows": 1,
+        "FlipbookFps": 12,
+        "FlipbookSubframeBlend": true,
+        "NoiseUvScroll": {
+          "X": 0,
+          "Y": 0
+        },
+        "NoiseUvScale": {
+          "X": 1,
+          "Y": 1
+        },
+        "DistortionStrength": 0.12,
+        "BaseColor": "#0d0f0c",
+        "SecondaryColor": "#8fe36a",
+        "CoreColor": "#f0ffe8",
+        "ColorMixRatio": 1,
+        "EmissionBoost": 1.35,
+        "CoreThreshold": 0.6,
+        "LuminanceToAlpha": true,
+        "LuminanceThreshold": 0.5,
+        "LuminanceSmoothness": 0.1,
+        "UseGrayscale": true,
+        "InvertMask": false,
+        "HighPassCutoff": 0,
+        "EnableRadialFalloff": true,
+        "RadialFalloffStart": 0.7,
+        "RadialFalloffEnd": 1,
+        "EnableLengthFade": false,
+        "LengthFadeStart": 0.6,
+        "LengthFadeEnd": 1,
+        "ErosionProgress": 0,
+        "EnableFresnel": true,
+        "FresnelPower": 2,
+        "FresnelIntensity": 1.3,
+        "EnableDepthFade": false,
+        "DepthFadeDistance": 0.35,
+        "SurfaceNormalOffset": 0.02,
+        "PositionOffset": {
+          "X": 0,
+          "Y": -0.5,
+          "Z": 0
+        },
+        "RotationOffset": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "ScaleOffset": {
+          "X": 1.6,
+          "Y": 1.5,
+          "Z": 1.6
+        },
+        "Attribution_ImportedFromMap": null
+      },
+      {
+        "VfxId": "warlock/caldera_break",
+        "Name": "Caldera Break",
+        "PrimitiveType": "FunnelCone",
+        "ParticleConfig": null,
+        "Stages": null,
+        "BlendMode": "Additive",
+        "PlacementMode": "GroundProjected",
+        "TintWithPlayerColor": false,
+        "TargetSocket": "Root",
+        "BaseTexture": "Assets/vfx_vertical/crystal_lattice_quartz_flare.rtex",
+        "NoiseTexture": "",
+        "ProceduralMotionId": "",
+        "BaseUvScroll": {
+          "X": 0,
+          "Y": 0.7
+        },
+        "BaseUvScale": {
+          "X": 2,
+          "Y": 2
+        },
+        "UseFlipbook": false,
+        "FlipbookColumns": 1,
+        "FlipbookRows": 1,
+        "FlipbookFps": 12,
+        "FlipbookSubframeBlend": true,
+        "NoiseUvScroll": {
+          "X": 0,
+          "Y": 0
+        },
+        "NoiseUvScale": {
+          "X": 1,
+          "Y": 1
+        },
+        "DistortionStrength": 0.24,
+        "BaseColor": "#140d0a",
+        "SecondaryColor": "#ffd24a",
+        "CoreColor": "#fffaf0",
+        "ColorMixRatio": 1,
+        "EmissionBoost": 1.7,
+        "CoreThreshold": 0.6,
+        "LuminanceToAlpha": true,
+        "LuminanceThreshold": 0.55,
+        "LuminanceSmoothness": 0.1,
+        "UseGrayscale": true,
+        "InvertMask": false,
+        "HighPassCutoff": 0,
+        "EnableRadialFalloff": true,
+        "RadialFalloffStart": 0.7,
+        "RadialFalloffEnd": 1,
+        "EnableLengthFade": true,
+        "LengthFadeStart": 0.6,
+        "LengthFadeEnd": 1,
+        "ErosionProgress": 0,
+        "EnableFresnel": true,
+        "FresnelPower": 2,
+        "FresnelIntensity": 1.3,
+        "EnableDepthFade": true,
+        "DepthFadeDistance": 0.35,
+        "SurfaceNormalOffset": 0.02,
+        "PositionOffset": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "RotationOffset": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "ScaleOffset": {
+          "X": 1.8,
+          "Y": 1.6,
+          "Z": 1.8
+        },
+        "Attribution_ImportedFromMap": null
+      },
+      {
+        "VfxId": "warlock/cinder_aura",
+        "Name": "Cinder Aura",
+        "PrimitiveType": "AuraCapsule",
+        "ParticleConfig": null,
+        "Stages": null,
+        "BlendMode": "Additive",
+        "PlacementMode": "Free",
+        "TintWithPlayerColor": false,
+        "TargetSocket": "Chest",
+        "BaseTexture": "Assets/vfx_radial/mineral_geology_glow.rtex",
+        "NoiseTexture": "",
+        "ProceduralMotionId": "",
+        "BaseUvScroll": {
+          "X": 0,
+          "Y": 0.06
+        },
+        "BaseUvScale": {
+          "X": 2,
+          "Y": 1
+        },
+        "UseFlipbook": false,
+        "FlipbookColumns": 1,
+        "FlipbookRows": 1,
+        "FlipbookFps": 12,
+        "FlipbookSubframeBlend": true,
+        "NoiseUvScroll": {
+          "X": 0,
+          "Y": 0
+        },
+        "NoiseUvScale": {
+          "X": 1,
+          "Y": 1
+        },
+        "DistortionStrength": 0.06,
+        "BaseColor": "#140d0a",
+        "SecondaryColor": "#ffd24a",
+        "CoreColor": "#fffaf0",
+        "ColorMixRatio": 1,
+        "EmissionBoost": 1.3,
+        "CoreThreshold": 0.62,
+        "LuminanceToAlpha": true,
+        "LuminanceThreshold": 0.55,
+        "LuminanceSmoothness": 0.1,
+        "UseGrayscale": true,
+        "InvertMask": false,
+        "HighPassCutoff": 0,
+        "EnableRadialFalloff": true,
+        "RadialFalloffStart": 0.7,
+        "RadialFalloffEnd": 1,
+        "EnableLengthFade": false,
+        "LengthFadeStart": 0.6,
+        "LengthFadeEnd": 1,
+        "ErosionProgress": 0,
+        "EnableFresnel": true,
+        "FresnelPower": 2,
+        "FresnelIntensity": 1.3,
+        "EnableDepthFade": false,
+        "DepthFadeDistance": 0.35,
+        "SurfaceNormalOffset": 0.02,
+        "PositionOffset": {
+          "X": 0,
+          "Y": -0.6,
+          "Z": 0
+        },
+        "RotationOffset": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "ScaleOffset": {
+          "X": 1.15,
+          "Y": 1.1,
+          "Z": 1.15
+        },
+        "Attribution_ImportedFromMap": null
+      },
+      {
+        "VfxId": "warlock/last_ember",
+        "Name": "Last Ember",
+        "PrimitiveType": "AuraSphere",
+        "ParticleConfig": null,
+        "Stages": null,
+        "BlendMode": "Additive",
+        "PlacementMode": "Free",
+        "TintWithPlayerColor": false,
+        "TargetSocket": "Chest",
+        "BaseTexture": "Assets/vfx_radial/mineral_geology_crystal_pulse.rtex",
+        "NoiseTexture": "",
+        "ProceduralMotionId": "",
+        "BaseUvScroll": {
+          "X": 0,
+          "Y": 0.15
+        },
+        "BaseUvScale": {
+          "X": 2,
+          "Y": 1
+        },
+        "UseFlipbook": false,
+        "FlipbookColumns": 1,
+        "FlipbookRows": 1,
+        "FlipbookFps": 12,
+        "FlipbookSubframeBlend": true,
+        "NoiseUvScroll": {
+          "X": 0,
+          "Y": 0
+        },
+        "NoiseUvScale": {
+          "X": 1,
+          "Y": 1
+        },
+        "DistortionStrength": 0.05,
+        "BaseColor": "#140d0a",
+        "SecondaryColor": "#ffd24a",
+        "CoreColor": "#fffaf0",
+        "ColorMixRatio": 1,
+        "EmissionBoost": 1.4,
+        "CoreThreshold": 0.62,
+        "LuminanceToAlpha": true,
+        "LuminanceThreshold": 0.55,
+        "LuminanceSmoothness": 0.1,
+        "UseGrayscale": true,
+        "InvertMask": false,
+        "HighPassCutoff": 0,
+        "EnableRadialFalloff": true,
+        "RadialFalloffStart": 0.7,
+        "RadialFalloffEnd": 1,
+        "EnableLengthFade": false,
+        "LengthFadeStart": 0.6,
+        "LengthFadeEnd": 1,
+        "ErosionProgress": 0,
+        "EnableFresnel": true,
+        "FresnelPower": 2,
+        "FresnelIntensity": 1.3,
+        "EnableDepthFade": false,
+        "DepthFadeDistance": 0.35,
+        "SurfaceNormalOffset": 0.02,
+        "PositionOffset": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "RotationOffset": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "ScaleOffset": {
+          "X": 0.9,
+          "Y": 0.9,
+          "Z": 0.9
+        },
+        "Attribution_ImportedFromMap": null
+      }
+    ]
   },
   "CombatTuning": null,
   "CustomProceduralAnimations": [],
@@ -15831,6 +17781,7 @@
       "FoamColorHex": "#f9b30fc0",
       "MaxDepth": 1.8000001,
       "FoamDepth": 0.2,
+      "ShoreFoamReach": 12.4,
       "WaveSpeed": 1.2,
       "WaveStrength": 0.04,
       "UseNormalTexture": false,
@@ -15851,6 +17802,9 @@
       "CoreThreshold": 0.8,
       "SubsurfaceColorHex": "#000000FF",
       "SubsurfaceStrength": 0,
+      "SpecularStrength": 0.45,
+      "Roughness": 0.3,
+      "UseSurfacePattern": true,
       "UseDetailTexture": false,
       "DetailTexturePath": "",
       "DetailTileMode": "Stochastic",
@@ -15875,6 +17829,7 @@
       "FoamColorHex": "#D0EBFFB0",
       "MaxDepth": 3,
       "FoamDepth": 0.22,
+      "ShoreFoamReach": 12.4,
       "WaveSpeed": 1,
       "WaveStrength": 0.06,
       "UseNormalTexture": false,
@@ -15895,6 +17850,9 @@
       "CoreThreshold": 0.8,
       "SubsurfaceColorHex": "#000000FF",
       "SubsurfaceStrength": 0,
+      "SpecularStrength": 0.45,
+      "Roughness": 0.3,
+      "UseSurfacePattern": true,
       "UseDetailTexture": false,
       "DetailTexturePath": "",
       "DetailTileMode": "Stochastic",
@@ -15924,6 +17882,7 @@
       "Tint": null,
       "RoughnessScale": 1,
       "NormalScale": 1,
+      "GrassBladeHeight": 0,
       "HeightScale": 1,
       "HeightOffset": 0,
       "CrevicePower": 1,
@@ -15951,6 +17910,7 @@
       "Tint": null,
       "RoughnessScale": 1,
       "NormalScale": 1,
+      "GrassBladeHeight": 0,
       "HeightScale": 1,
       "HeightOffset": 0,
       "CrevicePower": 1,
@@ -15978,6 +17938,7 @@
       "Tint": null,
       "RoughnessScale": 1,
       "NormalScale": 1,
+      "GrassBladeHeight": 0,
       "HeightScale": 1,
       "HeightOffset": 0,
       "CrevicePower": 1,
@@ -16005,6 +17966,7 @@
       "Tint": null,
       "RoughnessScale": 1,
       "NormalScale": 1,
+      "GrassBladeHeight": 0,
       "HeightScale": 1,
       "HeightOffset": 0,
       "CrevicePower": 1,
@@ -16032,6 +17994,7 @@
       "Tint": null,
       "RoughnessScale": 1,
       "NormalScale": 1,
+      "GrassBladeHeight": 0,
       "HeightScale": 1,
       "HeightOffset": 0,
       "CrevicePower": 1,
@@ -16059,6 +18022,7 @@
       "Tint": "#ffffff",
       "RoughnessScale": 0.75,
       "NormalScale": 1,
+      "GrassBladeHeight": 0,
       "HeightScale": 1,
       "HeightOffset": 0,
       "CrevicePower": 1,
@@ -16086,6 +18050,7 @@
       "Tint": null,
       "RoughnessScale": 1,
       "NormalScale": 1,
+      "GrassBladeHeight": 0,
       "HeightScale": 1,
       "HeightOffset": 0,
       "CrevicePower": 1,
@@ -16113,6 +18078,7 @@
       "Tint": null,
       "RoughnessScale": 1,
       "NormalScale": 1,
+      "GrassBladeHeight": 0,
       "HeightScale": 1,
       "HeightOffset": 0,
       "CrevicePower": 1,
@@ -16140,6 +18106,7 @@
       "Tint": null,
       "RoughnessScale": 1,
       "NormalScale": 1,
+      "GrassBladeHeight": 0,
       "HeightScale": 1,
       "HeightOffset": 0,
       "CrevicePower": 1,
@@ -16167,6 +18134,7 @@
       "Tint": null,
       "RoughnessScale": 1,
       "NormalScale": 1,
+      "GrassBladeHeight": 0,
       "HeightScale": 1,
       "HeightOffset": 0,
       "CrevicePower": 1,
@@ -16194,6 +18162,7 @@
       "Tint": null,
       "RoughnessScale": 1,
       "NormalScale": 1,
+      "GrassBladeHeight": 0,
       "HeightScale": 1,
       "HeightOffset": 0,
       "CrevicePower": 1,
@@ -16221,6 +18190,7 @@
       "Tint": null,
       "RoughnessScale": 1,
       "NormalScale": 1,
+      "GrassBladeHeight": 0,
       "HeightScale": 1,
       "HeightOffset": 0,
       "CrevicePower": 1,
@@ -16248,6 +18218,7 @@
       "Tint": "#ffffff",
       "RoughnessScale": 0.90000004,
       "NormalScale": 1,
+      "GrassBladeHeight": 0,
       "HeightScale": 1,
       "HeightOffset": 0,
       "CrevicePower": 1,
@@ -16275,6 +18246,7 @@
       "Tint": null,
       "RoughnessScale": 1,
       "NormalScale": 1,
+      "GrassBladeHeight": 0,
       "HeightScale": 1,
       "HeightOffset": 0,
       "CrevicePower": 1,
@@ -16302,6 +18274,7 @@
       "Tint": null,
       "RoughnessScale": 1,
       "NormalScale": 1,
+      "GrassBladeHeight": 0,
       "HeightScale": 1,
       "HeightOffset": 0,
       "CrevicePower": 1,
@@ -16329,6 +18302,7 @@
       "Tint": "#ffffff",
       "RoughnessScale": 1,
       "NormalScale": 1,
+      "GrassBladeHeight": 0,
       "HeightScale": 1,
       "HeightOffset": 0,
       "CrevicePower": 1,
@@ -16356,6 +18330,7 @@
       "Tint": null,
       "RoughnessScale": 1,
       "NormalScale": 1,
+      "GrassBladeHeight": 0,
       "HeightScale": 1,
       "HeightOffset": 0,
       "CrevicePower": 1,
@@ -16383,6 +18358,7 @@
       "Tint": null,
       "RoughnessScale": 1,
       "NormalScale": 1,
+      "GrassBladeHeight": 0,
       "HeightScale": 1,
       "HeightOffset": 0,
       "CrevicePower": 1,
@@ -16410,6 +18386,7 @@
       "Tint": null,
       "RoughnessScale": 1,
       "NormalScale": 1,
+      "GrassBladeHeight": 0,
       "HeightScale": 1,
       "HeightOffset": 0,
       "CrevicePower": 1,
@@ -16437,6 +18414,7 @@
       "Tint": "#ffffff",
       "RoughnessScale": 1,
       "NormalScale": 1,
+      "GrassBladeHeight": 0,
       "HeightScale": 1,
       "HeightOffset": 0,
       "CrevicePower": 1,
@@ -16464,6 +18442,7 @@
       "Tint": null,
       "RoughnessScale": 1,
       "NormalScale": 1,
+      "GrassBladeHeight": 0,
       "HeightScale": 1,
       "HeightOffset": 0,
       "CrevicePower": 1,
@@ -16491,6 +18470,7 @@
       "Tint": null,
       "RoughnessScale": 1,
       "NormalScale": 1,
+      "GrassBladeHeight": 0,
       "HeightScale": 1,
       "HeightOffset": 0,
       "CrevicePower": 1,
@@ -16518,6 +18498,7 @@
       "Tint": null,
       "RoughnessScale": 1,
       "NormalScale": 1,
+      "GrassBladeHeight": 0,
       "HeightScale": 1,
       "HeightOffset": 0,
       "CrevicePower": 1,
@@ -16545,6 +18526,7 @@
       "Tint": "#ffffff",
       "RoughnessScale": 1,
       "NormalScale": 1,
+      "GrassBladeHeight": 0,
       "HeightScale": 1,
       "HeightOffset": 0,
       "CrevicePower": 1,
@@ -16572,6 +18554,7 @@
       "Tint": null,
       "RoughnessScale": 1,
       "NormalScale": 1,
+      "GrassBladeHeight": 0,
       "HeightScale": 1,
       "HeightOffset": 0,
       "CrevicePower": 1,
@@ -16599,6 +18582,7 @@
       "Tint": null,
       "RoughnessScale": 1,
       "NormalScale": 1,
+      "GrassBladeHeight": 0,
       "HeightScale": 1,
       "HeightOffset": 0,
       "CrevicePower": 1,
@@ -16626,6 +18610,7 @@
       "Tint": "#ffffff",
       "RoughnessScale": 1,
       "NormalScale": 1,
+      "GrassBladeHeight": 0,
       "HeightScale": 1,
       "HeightOffset": 0,
       "CrevicePower": 1,
@@ -16653,6 +18638,7 @@
       "Tint": null,
       "RoughnessScale": 1,
       "NormalScale": 1,
+      "GrassBladeHeight": 0,
       "HeightScale": 1,
       "HeightOffset": 0,
       "CrevicePower": 1,
@@ -16680,6 +18666,7 @@
       "Tint": "#ffffff",
       "RoughnessScale": 1.7,
       "NormalScale": 1,
+      "GrassBladeHeight": 0,
       "HeightScale": 1,
       "HeightOffset": 0,
       "CrevicePower": 1,
@@ -16707,6 +18694,7 @@
       "Tint": null,
       "RoughnessScale": 1,
       "NormalScale": 1,
+      "GrassBladeHeight": 0,
       "HeightScale": 1,
       "HeightOffset": 0,
       "CrevicePower": 1,
@@ -16734,6 +18722,7 @@
       "Tint": null,
       "RoughnessScale": 1,
       "NormalScale": 1,
+      "GrassBladeHeight": 0,
       "HeightScale": 1,
       "HeightOffset": 0,
       "CrevicePower": 1,
@@ -16761,6 +18750,7 @@
       "Tint": null,
       "RoughnessScale": 1,
       "NormalScale": 1,
+      "GrassBladeHeight": 0,
       "HeightScale": 1,
       "HeightOffset": 0,
       "CrevicePower": 1,
@@ -16788,6 +18778,7 @@
       "Tint": "#ffffff",
       "RoughnessScale": 1,
       "NormalScale": 1,
+      "GrassBladeHeight": 0,
       "HeightScale": 1,
       "HeightOffset": 0,
       "CrevicePower": 1,
@@ -16815,6 +18806,7 @@
       "Tint": null,
       "RoughnessScale": 1,
       "NormalScale": 1,
+      "GrassBladeHeight": 0,
       "HeightScale": 1,
       "HeightOffset": 0,
       "CrevicePower": 1,
@@ -16842,6 +18834,7 @@
       "Tint": "#ffffff",
       "RoughnessScale": 1,
       "NormalScale": 1,
+      "GrassBladeHeight": 0,
       "HeightScale": 1,
       "HeightOffset": 0,
       "CrevicePower": 1,
@@ -16869,6 +18862,7 @@
       "Tint": "#ffffff",
       "RoughnessScale": 1,
       "NormalScale": 1,
+      "GrassBladeHeight": 0,
       "HeightScale": 1,
       "HeightOffset": 0,
       "CrevicePower": 1,
@@ -16896,6 +18890,7 @@
       "Tint": null,
       "RoughnessScale": 1,
       "NormalScale": 1,
+      "GrassBladeHeight": 0,
       "HeightScale": 1,
       "HeightOffset": 0,
       "CrevicePower": 1,
@@ -16923,6 +18918,7 @@
       "Tint": null,
       "RoughnessScale": 1,
       "NormalScale": 1,
+      "GrassBladeHeight": 0,
       "HeightScale": 1,
       "HeightOffset": 0,
       "CrevicePower": 1,
@@ -16950,6 +18946,7 @@
       "Tint": "#ffffff",
       "RoughnessScale": 1,
       "NormalScale": 1,
+      "GrassBladeHeight": 0,
       "HeightScale": 1,
       "HeightOffset": 0,
       "CrevicePower": 1,
@@ -16977,6 +18974,7 @@
       "Tint": null,
       "RoughnessScale": 1,
       "NormalScale": 1,
+      "GrassBladeHeight": 0,
       "HeightScale": 1,
       "HeightOffset": 0,
       "CrevicePower": 1,
@@ -17004,6 +19002,7 @@
       "Tint": null,
       "RoughnessScale": 1,
       "NormalScale": 1,
+      "GrassBladeHeight": 0,
       "HeightScale": 1,
       "HeightOffset": 0,
       "CrevicePower": 1,
@@ -17031,6 +19030,7 @@
       "Tint": null,
       "RoughnessScale": 1,
       "NormalScale": 1,
+      "GrassBladeHeight": 0,
       "HeightScale": 1,
       "HeightOffset": 0,
       "CrevicePower": 1,
@@ -17058,6 +19058,7 @@
       "Tint": null,
       "RoughnessScale": 1,
       "NormalScale": 1,
+      "GrassBladeHeight": 0,
       "HeightScale": 1,
       "HeightOffset": 0,
       "CrevicePower": 1,
@@ -17085,6 +19086,7 @@
       "Tint": "#858585",
       "RoughnessScale": 1,
       "NormalScale": 1,
+      "GrassBladeHeight": 0,
       "HeightScale": 1,
       "HeightOffset": 0,
       "CrevicePower": 1,
@@ -17112,6 +19114,7 @@
       "Tint": null,
       "RoughnessScale": 1,
       "NormalScale": 1,
+      "GrassBladeHeight": 0,
       "HeightScale": 1,
       "HeightOffset": 0,
       "CrevicePower": 1,
@@ -17139,6 +19142,7 @@
       "Tint": "#ffffff",
       "RoughnessScale": 1,
       "NormalScale": 1,
+      "GrassBladeHeight": 0,
       "HeightScale": 1,
       "HeightOffset": 0,
       "CrevicePower": 1,
@@ -17166,6 +19170,7 @@
       "Tint": null,
       "RoughnessScale": 1,
       "NormalScale": 1,
+      "GrassBladeHeight": 0,
       "HeightScale": 1,
       "HeightOffset": 0,
       "CrevicePower": 1,
@@ -17193,6 +19198,7 @@
       "Tint": null,
       "RoughnessScale": 1,
       "NormalScale": 1,
+      "GrassBladeHeight": 0,
       "HeightScale": 1,
       "HeightOffset": 0,
       "CrevicePower": 1,
@@ -17220,6 +19226,7 @@
       "Tint": null,
       "RoughnessScale": 1,
       "NormalScale": 1,
+      "GrassBladeHeight": 0,
       "HeightScale": 1,
       "HeightOffset": 0,
       "CrevicePower": 1,
@@ -17247,6 +19254,7 @@
       "Tint": null,
       "RoughnessScale": 1,
       "NormalScale": 1,
+      "GrassBladeHeight": 0,
       "HeightScale": 1,
       "HeightOffset": 0,
       "CrevicePower": 1,
@@ -17274,6 +19282,7 @@
       "Tint": null,
       "RoughnessScale": 1,
       "NormalScale": 1,
+      "GrassBladeHeight": 0,
       "HeightScale": 1,
       "HeightOffset": 0,
       "CrevicePower": 1,
@@ -17301,6 +19310,7 @@
       "Tint": null,
       "RoughnessScale": 1,
       "NormalScale": 1,
+      "GrassBladeHeight": 0,
       "HeightScale": 1,
       "HeightOffset": 0,
       "CrevicePower": 1,
@@ -17328,6 +19338,7 @@
       "Tint": "#ffffff",
       "RoughnessScale": 1,
       "NormalScale": 1,
+      "GrassBladeHeight": 0,
       "HeightScale": 1,
       "HeightOffset": 0,
       "CrevicePower": 1,
@@ -17355,6 +19366,7 @@
       "Tint": null,
       "RoughnessScale": 1,
       "NormalScale": 1,
+      "GrassBladeHeight": 0,
       "HeightScale": 1,
       "HeightOffset": 0,
       "CrevicePower": 1,
@@ -17382,6 +19394,7 @@
       "Tint": "#ffffff",
       "RoughnessScale": 1,
       "NormalScale": 1,
+      "GrassBladeHeight": 0,
       "HeightScale": 1,
       "HeightOffset": 0,
       "CrevicePower": 1,
@@ -17409,6 +19422,7 @@
       "Tint": "#ffffff",
       "RoughnessScale": 1,
       "NormalScale": 1,
+      "GrassBladeHeight": 0,
       "HeightScale": 1,
       "HeightOffset": 0,
       "CrevicePower": 1,
@@ -17436,6 +19450,7 @@
       "Tint": null,
       "RoughnessScale": 1,
       "NormalScale": 1,
+      "GrassBladeHeight": 0,
       "HeightScale": 1,
       "HeightOffset": 0,
       "CrevicePower": 1,
@@ -17463,6 +19478,7 @@
       "Tint": null,
       "RoughnessScale": 1,
       "NormalScale": 1,
+      "GrassBladeHeight": 0,
       "HeightScale": 1,
       "HeightOffset": 0,
       "CrevicePower": 1,
@@ -17490,6 +19506,7 @@
       "Tint": null,
       "RoughnessScale": 1,
       "NormalScale": 1,
+      "GrassBladeHeight": 0,
       "HeightScale": 1,
       "HeightOffset": 0,
       "CrevicePower": 1,
@@ -17517,6 +19534,7 @@
       "Tint": null,
       "RoughnessScale": 1,
       "NormalScale": 1,
+      "GrassBladeHeight": 0,
       "HeightScale": 1,
       "HeightOffset": 0,
       "CrevicePower": 1,
@@ -17544,6 +19562,7 @@
       "Tint": null,
       "RoughnessScale": 1,
       "NormalScale": 1,
+      "GrassBladeHeight": 0,
       "HeightScale": 1,
       "HeightOffset": 0,
       "CrevicePower": 1,
